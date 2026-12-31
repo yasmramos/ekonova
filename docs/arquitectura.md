@@ -1,0 +1,164 @@
+# Arquitectura de Ekonova
+
+## 1. Vista general
+
+Ekonova es una aplicacion Java 21 de una sola unidad desplegable (jar). La capa
+de presentacion es una SPA minima servida por el propio proceso; la logica de
+negocio vive en servicios por modulo y la persistencia usa H2 embebido en modo
+archivo.
+
+```text
+Navegador / CLI
+      |
+      v
+WebServer (com.sun.net.httpserver)  o  Cli
+      |
+      v
+Aplicacion (composicion y contexto)
+      |
+      +--> contabilidad: cuentas, comprobantes, mayor, periodos, cierres
+      +--> caja: cuentas bancarias, movimientos, conciliacion, flujo
+      +--> inventario: almacenes, productos, lotes, existencias
+      +--> facturacion: facturas, pedidos
+      +--> cobros: documentos CxC/CxP, aplicaciones, edades
+      +--> activos: fichas, depreciacion
+      +--> nomina: trabajadores, calculos, vacaciones
+      +--> reportes: estados financieros y listados
+      +--> auditoria: traza y respaldos
+      |
+      v
+Db (JDBC/H2) ---> schema.sql, seed.sql
+```
+
+## 2. Capas
+
+| Capa | Paquete | Responsabilidad |
+| --- | --- | --- |
+| Entrada | `web`, `cli` | Transporte HTTP/JSON y menu interactivo. No contiene reglas contables. |
+| Composicion | `Aplicacion`, `Main`, `Demo`, `config` | Construye servicios, abre la base y carga datos iniciales. |
+| Negocio | `contabilidad`, `caja`, `inventario`, `facturacion`, `cobros`, `activos`, `nomina`, `reportes`, `auditoria` | Reglas, validaciones, calculos y transacciones. |
+| Dominio | `core` | `Dinero`, `Usuario`, `Parametros`, errores de negocio, utilidades. |
+| Persistencia | `db` | Acceso JDBC, mapeo de filas, esquema y semilla. |
+
+La direccion de dependencias es hacia el dominio y la persistencia. `web` y
+`cli` dependen de `Aplicacion`; los servicios no dependen de la interfaz.
+
+## 3. Modulos y dependencias
+
+- `ComprobanteService` valida partidas, convierte moneda y postea contra
+  `comprobante`/`partida`.
+- `MayorService` calcula mayores y balances a partir de partidas posteadas.
+- `PeriodoService` controla apertura/cierre y expone `exigirAbierto`.
+- `CierreService` coordina cierres de modulo, mensual y anual; usa
+  `ComprobanteService`, `PeriodoService` y `RespaldoService`.
+- `CajaService` registra movimientos bancarios y conciliaciones; genera
+  comprobantes con contrapartida.
+- `CobrosService` registra CxC/CxP, aplica cobros/pagos FIFO y refleja el
+  movimiento en el submayor bancario cuando la cuenta de caja es bancaria.
+- `FacturacionService` emite facturas, descuenta inventario y crea la CxC.
+- `InventarioService` mantiene existencias por costo promedio y lotes.
+- `ActivosService` deprecia linealmente y genera comprobantes.
+- `NominaService` calcula bruto, retenciones, neto y vacaciones.
+- `ReporteService` compone reportes de solo lectura.
+- `RespaldoService` crea y restaura salvas comprimidas.
+
+## 4. Modelo de datos
+
+Tablas principales:
+
+| Grupo | Tablas |
+| --- | --- |
+| Nucleo | `empresa`, `moneda`, `parametro`, `usuario`, `periodo` |
+| Contabilidad | `cuenta`, `comprobante`, `partida`, `salva`, `estado_emitido`, `cierre_modulo`, `apertura` |
+| Caja | `cuenta_banco`, `movimiento_banco`, `conciliacion` |
+| Inventario | `almacen`, `producto`, `lote_inventario`, `movimiento_inventario` |
+| Comercial | `tercero`, `factura`, `factura_linea`, `pedido`, `pedido_linea`, `documento`, `cobro_pago`, `aplicacion` |
+| Activos | `activo_fijo`, `depreciacion`, `movimiento_activo` |
+| Nomina | `trabajador`, `nomina`, `nomina_detalle`, `retencion` |
+| Control | `auditoria`, `modulo_instalado`, `ayuda` |
+
+Cada partida guarda `debe`, `haber`, `debe_cup` y `haber_cup`. Los reportes y
+balances usan las columnas en CUP; el detalle conserva la moneda original.
+
+## 5. Invariantes contables
+
+1. Un comprobante tiene al menos dos partidas y una sola cuenta por partida.
+2. Solo se permiten cuentas activas y afectables.
+3. `debe` y `haber` no pueden ser negativos ni simultaneos en una partida.
+4. El posteo exige `sum(debe_cup) == sum(haber_cup)`.
+5. Un comprobante posteado no se elimina; se anula con contrapartida.
+6. No se registran movimientos en periodos cerrados.
+7. La apertura se realiza una vez por ejercicio y no se mezcla con operaciones.
+8. El cierre mensual exige modulos cerrados, comprobantes posteados y salva.
+9. El cierre anual exige estados emitidos y cuentas nominales cerradas.
+10. Toda operacion sensible deja traza en `auditoria`.
+
+## 6. Multimoneda
+
+`moneda` guarda la tasa a CUP. `ComprobanteService` multiplica el importe por la
+tasa y redondea a dos decimales para `debe_cup`/`haber_cup`. El resultado es que
+el mayor y los estados financieros siempre estan en CUP, mientras el detalle
+conserva USD/MLC.
+
+## 7. Periodos y cierres
+
+`periodo` tiene estado `ABIERTO`/`CERRADO`. `PeriodoService.vigente()` devuelve
+el primer periodo abierto; si no existe, el ultimo disponible. `CierreService`:
+
+- `cerrarModulo`: marca el modulo del periodo como cerrado.
+- `cerrarMensual`: valida modulos, comprobantes y salva; cierra el periodo y
+  abre el siguiente mes.
+- `cerrarCuentasNominales`: genera el comprobante de cierre de ingresos/gastos
+  contra `320 Resultado del ejercicio`.
+- `cerrarAnual`: exige mes 12 cerrado, estados emitidos y nominales cerradas;
+  abre enero del siguiente ejercicio.
+
+## 8. API web
+
+Prefijo `/api`. Autenticacion por token Bearer emitido en `/api/login`.
+
+| Metodo | Ruta | Uso |
+| --- | --- | --- |
+| POST | `/api/login` | Iniciar sesion. |
+| GET | `/api/estado` | Empresa, periodo y usuario. |
+| GET/POST | `/api/comprobantes` | Listar/crear comprobantes. |
+| POST | `/api/comprobantes/{id}/postear` | Postear. |
+| POST | `/api/comprobantes/{id}/anular` | Anular. |
+| GET | `/api/mayor` | Mayor por cuenta. |
+| GET | `/api/balance` | Balance de comprobacion. |
+| GET/POST | `/api/caja/...` | Cuentas, movimientos, conciliacion. |
+| GET/POST | `/api/inventario/...` | Almacenes, productos, lotes. |
+| GET/POST | `/api/facturas`, `/api/pedidos` | Facturacion. |
+| GET/POST | `/api/cobros/...` | Documentos y aplicaciones. |
+| GET/POST | `/api/activos/...` | Activos y depreciacion. |
+| GET/POST | `/api/nominas/...` | Nominas y trabajadores. |
+| GET | `/api/reportes/...` | Reportes y vistas previas. |
+| GET/POST | `/api/salvas...` | Respaldos. |
+| GET | `/api/auditoria` | Traza. |
+| GET/POST | `/api/datos/exportar`, `/api/datos/importar` | Exportacion/importacion. |
+
+Las respuestas son JSON; los errores de negocio se devuelven con codigo 400 y
+mensaje en espanol.
+
+## 9. Interfaz web
+
+- `index.html` define el contenedor y la pantalla de login.
+- `style.css` contiene el diseno responsive (barra lateral, tarjetas, tablas,
+  modales, impresion).
+- `app.js` mantiene el estado de sesion y periodo, renderiza vistas y llama a la
+  API. No usa frameworks ni dependencias externas.
+
+## 10. Pruebas
+
+`src/test/java` usa JUnit 5 y bases H2 temporales por prueba:
+
+- `ContabilidadTest`: comprobantes, cuentas de agrupacion, periodos cerrados,
+  multimoneda y balance.
+- `ModulosTest`: inventario, facturacion, cobros, activos, nomina y conciliacion.
+- `CierresTest`: cierre mensual y anual.
+
+Ejecucion:
+
+```bash
+mvn test
+```
