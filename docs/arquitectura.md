@@ -60,7 +60,7 @@ La direccion de dependencias es hacia el dominio y la persistencia. `web` y
 - `ActivosService` deprecia linealmente y genera comprobantes.
 - `NominaService` calcula bruto, retenciones, neto y vacaciones.
 - `ReporteService` compone reportes de solo lectura.
-- `RespaldoService` crea y restaura salvas comprimidas.
+- `RespaldoService` crea y restaura salvas en formato SQL.
 
 ## 4. Modelo de datos
 
@@ -120,6 +120,7 @@ Prefijo `/api`. Autenticacion por token Bearer emitido en `/api/login`.
 | Metodo | Ruta | Uso |
 | --- | --- | --- |
 | POST | `/api/login` | Iniciar sesion. |
+| POST | `/api/clave` | Cambiar la clave del usuario autenticado. |
 | GET | `/api/estado` | Empresa, periodo y usuario. |
 | GET/POST | `/api/comprobantes` | Listar/crear comprobantes. |
 | POST | `/api/comprobantes/{id}/postear` | Postear. |
