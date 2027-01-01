@@ -1,5 +1,6 @@
 package cu.ekonova.fx;
 
+import cu.ekonova.Main;
 import cu.ekonova.auditoria.Auditoria;
 import cu.ekonova.auditoria.RespaldoService;
 import cu.ekonova.contabilidad.Cuenta;
@@ -28,7 +29,8 @@ public final class FxReportes {
     public static Parent reportes(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
-        ReportesViewModel viewModel = new ReportesViewModel(ctx.app());
+        ReportesViewModel viewModel = new ReportesViewModel(ctx.app(),
+                solicitud -> Main.imprimirReporte(ctx.app(), solicitud));
         FxUtil.mensajes(viewModel);
 
         ComboBox<String> tipo = FxUtil.combo(viewModel.tipos());

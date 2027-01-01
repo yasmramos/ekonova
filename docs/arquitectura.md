@@ -185,6 +185,9 @@ mensaje en espanol.
 - `FxUtilTest`: formatos de fecha e importes usados por la interfaz JavaFX.
 - `ViewModelTest`: estado de los ViewModel, captura de errores y comandos
   ejecutables.
+- `ComprobantesViewModelTest`: integracion real de captura, creacion y posteo
+  de un comprobante.
+- `ReportesViewModelTest`: generacion de la solicitud de reporte y del mayor.
 
 Ejecucion:
 
