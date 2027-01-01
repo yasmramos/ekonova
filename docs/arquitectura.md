@@ -2,7 +2,7 @@
 
 ## 1. Vista general
 
-Ekonova es una aplicacion Java 21 de una sola unidad desplegable (jar). La capa
+Ekonova es una aplicacion Java 25 de una sola unidad desplegable (jar). La capa
 de presentacion principal es JavaFX; la interfaz web y la CLI son alternativas
 opcionales. La logica de negocio vive en servicios por modulo y la persistencia
 usa H2 embebido en modo archivo.
