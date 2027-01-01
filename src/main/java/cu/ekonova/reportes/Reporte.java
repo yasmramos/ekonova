@@ -20,8 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reporte tabular con encabezado normalizado (entidad, titulo, periodo, fecha de impresion),
- * numeracion de paginas, reimpresion por rango y salida por pantalla, archivo o impresora.
+ * Reporte tabular con encabezado normalizado (entidad, titulo, periodo, fecha
+ * de impresion), numeracion de paginas, reimpresion por rango y salida por
+ * pantalla, archivo o impresora.
  */
 public final class Reporte {
 
@@ -40,7 +41,7 @@ public final class Reporte {
     private final int anchoTotal;
 
     public Reporte(String entidad, String titulo, String periodo, String[] columnas, int[] anchos,
-                   boolean[] derecha) {
+            boolean[] derecha) {
         if (columnas.length != anchos.length || columnas.length != derecha.length) {
             throw new IllegalArgumentException("Columnas, anchos y alineacion deben coincidir");
         }
@@ -167,7 +168,10 @@ public final class Reporte {
         }
     }
 
-    /** Impresion fisica del reporte; falla con un mensaje claro si no hay impresora. */
+    /**
+     * Impresion fisica del reporte; falla con un mensaje claro si no hay
+     * impresora.
+     */
     public void imprimir() {
         PrinterJob trabajo = PrinterJob.getPrinterJob();
         trabajo.setPrintable(new Printable() {

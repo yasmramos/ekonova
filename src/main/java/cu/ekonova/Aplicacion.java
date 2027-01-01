@@ -23,7 +23,9 @@ import cu.ekonova.inventario.InventarioService;
 import cu.ekonova.nomina.NominaService;
 import cu.ekonova.reportes.ReporteService;
 
-/** Contenedor de servicios de la aplicacion (un contexto por empresa). */
+/**
+ * Contenedor de servicios de la aplicacion (un contexto por empresa).
+ */
 public final class Aplicacion implements AutoCloseable {
 
     public final Config config;

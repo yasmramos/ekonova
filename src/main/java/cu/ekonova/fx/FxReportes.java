@@ -5,7 +5,6 @@ import cu.ekonova.auditoria.Auditoria;
 import cu.ekonova.auditoria.RespaldoService;
 import cu.ekonova.contabilidad.Cuenta;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -26,10 +25,11 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
-/** Reportes, auditoria, salvas y ayuda. */
+/**
+ * Reportes, auditoria, salvas y ayuda.
+ */
 public final class FxReportes {
 
     private static final Map<String, String> REPORTES = new LinkedHashMap<>();
@@ -190,28 +190,28 @@ public final class FxReportes {
                 FxUtil.muted("Guia rapida de los procesos principales."),
                 bloque("Contabilidad",
                         "Registre comprobantes con al menos dos partidas, una cuenta afectable por partida y "
-                                + "el mismo total en el debe y el haber. Guarde como borrador o postee al Mayor.",
+                        + "el mismo total en el debe y el haber. Guarde como borrador o postee al Mayor.",
                         "El balance de comprobacion debe estar cuadrado antes de cerrar el mes."),
                 bloque("Cierres",
                         "Cierre primero los modulos operativos del mes. Luego postee todos los comprobantes, "
-                                + "emita el Balance General y el Estado de Resultados y cierre las cuentas nominales.",
+                        + "emita el Balance General y el Estado de Resultados y cierre las cuentas nominales.",
                         "El cierre anual solo se habilita cuando diciembre esta cerrado, las cuentas nominales "
-                                + "estan cerradas y los estados fueron emitidos."),
+                        + "estan cerradas y los estados fueron emitidos."),
                 bloque("Caja y banco",
                         "Registre cuentas bancarias y sus movimientos. La conciliacion compara el saldo del "
-                                + "estado de cuenta con el saldo segun libros.",
+                        + "estado de cuenta con el saldo segun libros.",
                         "Los cobros y pagos registrados en cobros se reflejan automaticamente en el submayor bancario."),
                 bloque("Inventarios y facturacion",
                         "Cree un almacen en apertura, registre productos con su existencia inicial y cierre la "
-                                + "apertura. Despues use entradas y salidas. La factura descuenta existencias y genera la CxC.",
+                        + "apertura. Despues use entradas y salidas. La factura descuenta existencias y genera la CxC.",
                         "El costo se calcula por promedio ponderado."),
                 bloque("Cobros, activos y nominas",
                         "Registre CxC/CxP y aplique cobros o pagos. Deprecie los activos por mes. Calcule la "
-                                + "nomina con los dias trabajados y otros descuentos.",
+                        + "nomina con los dias trabajados y otros descuentos.",
                         "Las vacaciones se acumulan por trabajador y se consultan en su submayor."),
                 bloque("Seguridad y respaldos",
                         "Cambie la clave inicial desde el boton Clave. Cree salvas antes de restauraciones y "
-                                + "revise la traza de auditoria.",
+                        + "revise la traza de auditoria.",
                         "Solo un administrador puede restaurar una salva."));
         ScrollPane scroll = new ScrollPane(contenido);
         scroll.setFitToWidth(true);

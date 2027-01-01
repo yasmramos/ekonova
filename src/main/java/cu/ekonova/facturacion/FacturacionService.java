@@ -17,24 +17,29 @@ import cu.ekonova.reportes.ReporteService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Modulo de facturacion: numeracion consecutiva, inmutabilidad, pedidos y reportes. */
+/**
+ * Modulo de facturacion: numeracion consecutiva, inmutabilidad, pedidos y
+ * reportes.
+ */
 public final class FacturacionService {
 
     public record Linea(String producto, String descripcion, BigDecimal cantidad, BigDecimal precio,
-                        BigDecimal descuentoPct) {
+            BigDecimal descuentoPct) {
+
     }
 
     public record Factura(long id, int numero, String cliente, LocalDate fecha, LocalDate vencimiento,
-                          String moneda, BigDecimal subtotal, BigDecimal descuento, BigDecimal total,
-                          String estado, Long comprobanteId, String motivoCancelacion) {
+            String moneda, BigDecimal subtotal, BigDecimal descuento, BigDecimal total,
+            String estado, Long comprobanteId, String motivoCancelacion) {
+
     }
 
     public record Pedido(long id, int numero, String cliente, LocalDate fecha, String estado,
-                         BigDecimal total, List<Linea> lineas) {
+            BigDecimal total, List<Linea> lineas) {
+
     }
 
     private final Db db;
@@ -46,8 +51,8 @@ public final class FacturacionService {
     private final ReporteService reportes;
 
     public FacturacionService(Db db, Auditoria auditoria, ComprobanteService comprobantes,
-                              PeriodoService periodos, CobrosService cobros,
-                              InventarioService inventario, ReporteService reportes) {
+            PeriodoService periodos, CobrosService cobros,
+            InventarioService inventario, ReporteService reportes) {
         this.db = db;
         this.auditoria = auditoria;
         this.comprobantes = comprobantes;
@@ -58,7 +63,7 @@ public final class FacturacionService {
     }
 
     public Factura emitir(Usuario usuario, String cliente, LocalDate fecha, LocalDate vencimiento,
-                          List<Linea> lineas, BigDecimal descuentoGlobalPct) {
+            List<Linea> lineas, BigDecimal descuentoGlobalPct) {
         periodos.exigirAbierto(fecha, "emitir la factura");
         if (lineas == null || lineas.isEmpty()) {
             throw new ReglaNegocioException("La factura debe tener al menos una linea");
@@ -98,13 +103,13 @@ public final class FacturacionService {
             descuento = descuento.add(descuentoGlobal);
             BigDecimal total = subtotal.subtract(descuento);
             long facturaId = db.insertar("INSERT INTO factura (numero, cliente, fecha, vencimiento, moneda, "
-                            + "subtotal, descuento, total, estado) VALUES (?,?,?,?,?,?,?,?, 'EMITIDA')",
+                    + "subtotal, descuento, total, estado) VALUES (?,?,?,?,?,?,?,?, 'EMITIDA')",
                     numero, cliente, fecha, vencimiento, "CUP", Dinero.de(subtotal), Dinero.de(descuento),
                     Dinero.de(total));
             for (int i = 0; i < lineas.size(); i++) {
                 Linea l = lineas.get(i);
                 db.ejecutar("INSERT INTO factura_linea (factura_id, producto, descripcion, cantidad, precio, "
-                                + "descuento_pct, importe, costo) VALUES (?,?,?,?,?,?,?,?)",
+                        + "descuento_pct, importe, costo) VALUES (?,?,?,?,?,?,?,?)",
                         facturaId, l.producto(), l.descripcion(), l.cantidad(), l.precio(),
                         l.descuentoPct() == null ? BigDecimal.ZERO : l.descuentoPct(),
                         importes.get(i), costos.get(i));
@@ -129,8 +134,8 @@ public final class FacturacionService {
                     total, "CUP", "FACTURA", facturaId);
             auditoria.registrar(usuario, "FACTURA.EMITIR", "factura", facturaId,
                     "Factura " + numero + " a " + cliente + " por " + Dinero.formato(total)
-                            + " CUP (costo de ventas " + Dinero.formato(costoTotal) + "); documento CxC "
-                            + documentoId);
+                    + " CUP (costo de ventas " + Dinero.formato(costoTotal) + "); documento CxC "
+                    + documentoId);
             return factura(facturaId);
         });
     }
@@ -149,7 +154,7 @@ public final class FacturacionService {
 
     public Factura factura(long id) {
         return db.uno("SELECT id, numero, cliente, fecha, vencimiento, moneda, subtotal, descuento, total, estado, "
-                        + "comprobante_id, motivo_cancelacion FROM factura WHERE id = ?",
+                + "comprobante_id, motivo_cancelacion FROM factura WHERE id = ?",
                 rs -> new Factura(rs.getLong(1), rs.getInt(2), rs.getString(3), rs.getDate(4).toLocalDate(),
                         rs.getDate(5).toLocalDate(), rs.getString(6), rs.getBigDecimal(7), rs.getBigDecimal(8),
                         rs.getBigDecimal(9), rs.getString(10), (Long) rs.getObject(11), rs.getString(12)), id)
@@ -181,7 +186,7 @@ public final class FacturacionService {
 
     public List<Linea> lineas(long facturaId) {
         return db.lista("SELECT producto, descripcion, cantidad, precio, descuento_pct FROM factura_linea "
-                        + "WHERE factura_id = ? ORDER BY id",
+                + "WHERE factura_id = ? ORDER BY id",
                 rs -> new Linea(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
                         rs.getBigDecimal(5)), facturaId);
     }
@@ -212,7 +217,7 @@ public final class FacturacionService {
             comprobantes.postear(usuario, c.id());
             List<Object[]> lineasConCosto = db.lista("SELECT producto, cantidad, costo FROM factura_linea "
                     + "WHERE factura_id = ? AND producto IS NOT NULL", rs -> new Object[]{rs.getString(1),
-                    rs.getBigDecimal(2), rs.getBigDecimal(3)}, facturaId);
+                        rs.getBigDecimal(2), rs.getBigDecimal(3)}, facturaId);
             for (Object[] linea : lineasConCosto) {
                 InventarioService.Producto p = inventario.producto((String) linea[0]);
                 long lote = inventario.capturarLote(usuario, "ENTRADA", LocalDate.now(), List.of(
@@ -245,7 +250,7 @@ public final class FacturacionService {
                     + "VALUES (?,?,?, 'PENDIENTE', ?)", numero, cliente, fecha, Dinero.de(total));
             for (Linea l : lineas) {
                 db.ejecutar("INSERT INTO pedido_linea (pedido_id, producto, descripcion, cantidad, precio) "
-                                + "VALUES (?,?,?,?,?)",
+                        + "VALUES (?,?,?,?,?)",
                         id, l.producto(), l.descripcion(), l.cantidad(), l.precio());
             }
             auditoria.registrar(usuario, "PEDIDO.CREAR", "pedido", id, "Pedido " + numero + " creado");
@@ -268,7 +273,7 @@ public final class FacturacionService {
                 BigDecimal importe = l.cantidad().multiply(l.precio()).setScale(2, RoundingMode.HALF_UP);
                 total = total.add(importe);
                 db.ejecutar("INSERT INTO pedido_linea (pedido_id, producto, descripcion, cantidad, precio) "
-                                + "VALUES (?,?,?,?,?)",
+                        + "VALUES (?,?,?,?,?)",
                         pedidoId, l.producto(), l.descripcion(), l.cantidad(), l.precio());
             }
             db.ejecutar("UPDATE pedido SET total = ? WHERE id = ?", Dinero.de(total), pedidoId);
@@ -293,7 +298,7 @@ public final class FacturacionService {
                         rs.getString(5), rs.getBigDecimal(6), List.of()), id)
                 .orElseThrow(() -> new ReglaNegocioException("El pedido " + id + " no existe"));
         List<Linea> lineas = db.lista("SELECT producto, descripcion, cantidad, precio, 0 FROM pedido_linea "
-                        + "WHERE pedido_id = ? ORDER BY id",
+                + "WHERE pedido_id = ? ORDER BY id",
                 rs -> new Linea(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
                         BigDecimal.ZERO), id);
         return new Pedido(cabecera.id(), cabecera.numero(), cabecera.cliente(), cabecera.fecha(),

@@ -37,7 +37,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
-/** Utilidades compartidas por las pantallas JavaFX. */
+/**
+ * Utilidades compartidas por las pantallas JavaFX.
+ */
 public final class FxUtil {
 
     private FxUtil() {

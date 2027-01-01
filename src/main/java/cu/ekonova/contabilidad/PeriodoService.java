@@ -10,7 +10,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Periodos contables y cierres por modulo. */
+/**
+ * Periodos contables y cierres por modulo.
+ */
 public final class PeriodoService {
 
     private final Db db;
@@ -23,17 +25,21 @@ public final class PeriodoService {
 
     public Periodo vigente() {
         return db.uno("SELECT ejercicio, mes, estado FROM periodo WHERE estado = 'ABIERTO' "
-                        + "ORDER BY ejercicio DESC, mes DESC LIMIT 1",
+                + "ORDER BY ejercicio DESC, mes DESC LIMIT 1",
                 rs -> new Periodo(rs.getInt(1), rs.getInt(2), rs.getString(3)))
                 .or(() -> ultimo())
                 .orElseThrow(() -> new ReglaNegocioException(
                         "No existe ningun periodo contable. Ejecute el cierre anual o abra un periodo."));
     }
 
-    /** Ultimo periodo registrado; se usa cuando el ejercicio esta pendiente de cierre anual. */
+    /**
+     * Ultimo periodo registrado; se usa cuando el ejercicio esta pendiente de
+     * cierre anual.
+     * @return 
+     */
     public java.util.Optional<Periodo> ultimo() {
         return db.uno("SELECT ejercicio, mes, estado FROM periodo "
-                        + "ORDER BY ejercicio DESC, mes DESC LIMIT 1",
+                + "ORDER BY ejercicio DESC, mes DESC LIMIT 1",
                 rs -> new Periodo(rs.getInt(1), rs.getInt(2), rs.getString(3)));
     }
 
@@ -102,7 +108,7 @@ public final class PeriodoService {
             throw new ReglaNegocioException("El periodo " + periodo.descripcion() + " ya esta cerrado");
         }
         db.ejecutar("MERGE INTO cierre_modulo (ejercicio, mes, modulo, fecha, usuario) KEY (ejercicio, mes, modulo) "
-                        + "VALUES (?,?,?,?,?)",
+                + "VALUES (?,?,?,?,?)",
                 ejercicio, mes, modulo, LocalDateTime.now(), usuario.login());
         auditoria.registrar(usuario, "MODULO.CERRAR", "modulo", modulo,
                 "Cierre del modulo " + modulo + " en " + periodo.descripcion());

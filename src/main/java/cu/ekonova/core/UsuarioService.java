@@ -5,7 +5,10 @@ import cu.ekonova.db.Db;
 import java.util.List;
 import java.util.Optional;
 
-/** Autenticacion y administracion de usuarios (monousuario y multiusuario con roles). */
+/**
+ * Autenticacion y administracion de usuarios (monousuario y multiusuario con
+ * roles).
+ */
 public final class UsuarioService {
 
     private final Db db;
@@ -19,6 +22,7 @@ public final class UsuarioService {
             throw new ReglaNegocioException("Debe indicar usuario y clave");
         }
         record Fila(String login, String nombre, String rol, String hash, boolean activo) {
+
         }
         Optional<Fila> fila = db.uno("SELECT login, nombre, rol, clave_hash, activo FROM usuario WHERE login = ?",
                 rs -> new Fila(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),

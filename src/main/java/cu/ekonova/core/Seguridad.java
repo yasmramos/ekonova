@@ -6,8 +6,11 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** Hash de claves con PBKDF2 y verificacion en tiempo constante. */
+/**
+ * Hash de claves con PBKDF2 y verificacion en tiempo constante.
+ */
 public final class Seguridad {
+
     private static final int ITERACIONES = 120_000;
     private static final int LONGITUD = 256;
 

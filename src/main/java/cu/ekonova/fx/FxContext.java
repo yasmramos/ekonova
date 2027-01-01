@@ -5,7 +5,9 @@ import cu.ekonova.contabilidad.Periodo;
 import cu.ekonova.core.Usuario;
 import javafx.stage.Stage;
 
-/** Contexto de la sesion JavaFX: aplicacion, usuario y ventana principal. */
+/**
+ * Contexto de la sesion JavaFX: aplicacion, usuario y ventana principal.
+ */
 public record FxContext(Aplicacion app, Usuario usuario, Stage stage, Runnable cerrarSesion) {
 
     public Periodo periodo() {

@@ -2,7 +2,9 @@ package cu.ekonova.config;
 
 import java.nio.file.Path;
 
-/** Configuracion de la instalacion: empresa, carpeta de datos y puerto HTTP. */
+/**
+ * Configuracion de la instalacion: empresa, carpeta de datos y puerto HTTP.
+ */
 public record Config(Path datos, String empresa, int puerto, boolean demo) {
 
     public static Config desde(String[] args) {

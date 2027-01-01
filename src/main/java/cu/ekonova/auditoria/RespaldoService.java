@@ -17,11 +17,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Salvas, restauraciones e intercambio de datos en CSV (requisitos 4 y 5 generales). */
+/**
+ * Salvas, restauraciones e intercambio de datos en CSV (requisitos 4 y 5
+ * generales).
+ */
 public final class RespaldoService {
 
     public record RegistroSalva(long id, LocalDateTime fecha, String usuario, String tipo,
-                                String ruta, String detalle) {
+            String ruta, String detalle) {
+
     }
 
     private static final DateTimeFormatter MARCA = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");

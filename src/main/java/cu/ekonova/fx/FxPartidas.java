@@ -16,7 +16,9 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Editor de partidas de un comprobante o de la apertura de saldos. */
+/**
+ * Editor de partidas de un comprobante o de la apertura de saldos.
+ */
 public final class FxPartidas extends VBox {
 
     private final Aplicacion app;
@@ -126,6 +128,7 @@ public final class FxPartidas extends VBox {
     }
 
     private final class Fila extends HBox {
+
         private final ComboBox<Cuenta> cuenta;
         private final TextField descripcion = new TextField();
         private final TextField debe = new TextField();

@@ -15,7 +15,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
-/** Panel de inicio con indicadores y ultimos procesos. */
+/**
+ * Panel de inicio con indicadores y ultimos procesos.
+ */
 public final class FxDashboard {
 
     private FxDashboard() {
@@ -38,7 +40,7 @@ public final class FxDashboard {
                 tarjeta("PERIODO VIGENTE", p.descripcion(), "Estado " + p.estado(), "fx-stat-green"),
                 tarjeta("COMPROBANTES SIN POSTEAR", String.valueOf(estado.comprobantesSinPostear()),
                         "Deben postearse antes del cierre", estado.comprobantesSinPostear() == 0
-                                ? "fx-stat-green" : "fx-stat-amber"),
+                        ? "fx-stat-green" : "fx-stat-amber"),
                 tarjeta("CIERRE MENSUAL", estado.cuadrado() ? "Listo" : "Pendiente",
                         estado.modulosPendientes().isEmpty() ? "Modulos cerrados" : "Faltan modulos",
                         estado.cuadrado() ? "fx-stat-green" : "fx-stat-amber"),

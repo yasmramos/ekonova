@@ -3,17 +3,17 @@ package cu.ekonova;
 import cu.ekonova.contabilidad.Comprobante;
 import cu.ekonova.contabilidad.Partida;
 import cu.ekonova.contabilidad.Periodo;
-import cu.ekonova.core.Dinero;
 import cu.ekonova.core.Usuario;
 import cu.ekonova.facturacion.FacturacionService;
-import cu.ekonova.inventario.InventarioService;
 import cu.ekonova.nomina.NominaService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Datos de demostracion para probar todos los modulos. */
+/**
+ * Datos de demostracion para probar todos los modulos.
+ */
 public final class Demo {
 
     private Demo() {

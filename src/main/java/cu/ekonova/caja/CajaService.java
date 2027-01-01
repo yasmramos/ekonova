@@ -19,20 +19,26 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Modulo de efectivo, caja y banco: cuentas bancarias, conciliacion y flujo de caja. */
+/**
+ * Modulo de efectivo, caja y banco: cuentas bancarias, conciliacion y flujo de
+ * caja.
+ */
 public final class CajaService {
 
     public record CuentaBanco(long id, String banco, String numero, String moneda,
-                              String cuentaContable, BigDecimal saldoInicial) {
+            String cuentaContable, BigDecimal saldoInicial) {
+
     }
 
     public record MovimientoBanco(long id, long cuentaBancoId, LocalDate fecha, String referencia,
-                                  String descripcion, String tipo, BigDecimal importe, boolean conciliado,
-                                  Long conciliacionId, Long comprobanteId) {
+            String descripcion, String tipo, BigDecimal importe, boolean conciliado,
+            Long conciliacionId, Long comprobanteId) {
+
     }
 
     public record Conciliacion(long id, long cuentaBancoId, LocalDate fecha, BigDecimal saldoBanco,
-                               BigDecimal saldoLibros, String estado) {
+            BigDecimal saldoLibros, String estado) {
+
     }
 
     private final Db db;
@@ -43,7 +49,7 @@ public final class CajaService {
     private final ReporteService reportes;
 
     public CajaService(Db db, Auditoria auditoria, ComprobanteService comprobantes, PeriodoService periodos,
-                       CuentaService cuentas, ReporteService reportes) {
+            CuentaService cuentas, ReporteService reportes) {
         this.db = db;
         this.auditoria = auditoria;
         this.comprobantes = comprobantes;
@@ -53,7 +59,7 @@ public final class CajaService {
     }
 
     public long crearCuenta(Usuario usuario, String banco, String numero, String moneda,
-                            String cuentaContable, BigDecimal saldoInicial) {
+            String cuentaContable, BigDecimal saldoInicial) {
         if (banco == null || banco.isBlank() || numero == null || numero.isBlank()) {
             throw new ReglaNegocioException("Debe indicar el banco y el numero de cuenta");
         }
@@ -62,7 +68,7 @@ public final class CajaService {
             throw new ReglaNegocioException("La cuenta contable " + cuentaContable + " no admite movimientos");
         }
         long id = db.insertar("INSERT INTO cuenta_banco (banco, numero, moneda, cuenta_contable, saldo_inicial) "
-                        + "VALUES (?,?,?,?,?)", banco, numero, moneda, cuentaContable,
+                + "VALUES (?,?,?,?,?)", banco, numero, moneda, cuentaContable,
                 Dinero.de(saldoInicial));
         auditoria.registrar(usuario, "CAJA.CUENTA.CREAR", "cuenta_banco", id,
                 "Cuenta bancaria " + banco + " " + numero + " asociada a " + cuenta.descripcionCompleta());
@@ -72,23 +78,26 @@ public final class CajaService {
     public List<CuentaBanco> cuentas() {
         return db.lista("SELECT id, banco, numero, moneda, cuenta_contable, saldo_inicial FROM cuenta_banco "
                 + "ORDER BY banco, numero", rs -> new CuentaBanco(rs.getLong(1), rs.getString(2), rs.getString(3),
-                rs.getString(4), rs.getString(5), rs.getBigDecimal(6)));
+                        rs.getString(4), rs.getString(5), rs.getBigDecimal(6)));
     }
 
-    /** Refleja en el submayor bancario un cobro o pago ya contabilizado, sin duplicar el asiento. */
+    /**
+     * Refleja en el submayor bancario un cobro o pago ya contabilizado, sin
+     * duplicar el asiento.
+     */
     public void registrarMovimientoEspejo(Usuario usuario, String cuentaContable, LocalDate fecha,
-                                          String referencia, String descripcion, String tipo,
-                                          BigDecimal importe, Long comprobanteId) {
+            String referencia, String descripcion, String tipo,
+            BigDecimal importe, Long comprobanteId) {
         db.uno("SELECT id FROM cuenta_banco WHERE cuenta_contable = ? ORDER BY id LIMIT 1",
-                rs -> rs.getLong(1), cuentaContable).ifPresent(cuentaId ->
-                db.ejecutar("INSERT INTO movimiento_banco (cuenta_banco_id, fecha, referencia, descripcion, "
+                rs -> rs.getLong(1), cuentaContable).ifPresent(cuentaId
+                        -> db.ejecutar("INSERT INTO movimiento_banco (cuenta_banco_id, fecha, referencia, descripcion, "
                                 + "tipo, importe, conciliado, comprobante_id) VALUES (?,?,?,?,?,?,FALSE,?)",
-                        cuentaId, fecha, referencia, descripcion, tipo, Dinero.de(importe), comprobanteId));
+                                cuentaId, fecha, referencia, descripcion, tipo, Dinero.de(importe), comprobanteId));
     }
 
     public MovimientoBanco registrarMovimiento(Usuario usuario, long cuentaBancoId, LocalDate fecha,
-                                               String referencia, String descripcion, String tipo,
-                                               BigDecimal importe, String contrapartida) {
+            String referencia, String descripcion, String tipo,
+            BigDecimal importe, String contrapartida) {
         CuentaBanco cuenta = cuentas().stream().filter(c -> c.id() == cuentaBancoId).findFirst()
                 .orElseThrow(() -> new ReglaNegocioException("La cuenta bancaria no existe"));
         if (importe == null || importe.signum() <= 0) {
@@ -116,7 +125,7 @@ public final class CajaService {
                 descripcion, cuenta.moneda(), partidas);
         c = comprobantes.postear(usuario, c.id());
         long id = db.insertar("INSERT INTO movimiento_banco (cuenta_banco_id, fecha, referencia, descripcion, "
-                        + "tipo, importe, conciliado, comprobante_id) VALUES (?,?,?,?,?,?,FALSE,?)",
+                + "tipo, importe, conciliado, comprobante_id) VALUES (?,?,?,?,?,?,FALSE,?)",
                 cuentaBancoId, fecha, referencia, descripcion, tipoNormalizado, Dinero.de(importe), c.id());
         auditoria.registrar(usuario, "CAJA.MOVIMIENTO", "movimiento_banco", id,
                 tipoNormalizado + " de " + Dinero.formato(importe) + " en " + cuenta.banco());
@@ -125,7 +134,7 @@ public final class CajaService {
 
     public MovimientoBanco movimiento(long id) {
         return db.uno("SELECT id, cuenta_banco_id, fecha, referencia, descripcion, tipo, importe, conciliado, "
-                        + "conciliacion_id, comprobante_id FROM movimiento_banco WHERE id = ?",
+                + "conciliacion_id, comprobante_id FROM movimiento_banco WHERE id = ?",
                 rs -> new MovimientoBanco(rs.getLong(1), rs.getLong(2), rs.getDate(3).toLocalDate(),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getBigDecimal(7),
                         rs.getBoolean(8), (Long) rs.getObject(9), (Long) rs.getObject(10)), id)
@@ -134,8 +143,8 @@ public final class CajaService {
 
     public List<MovimientoBanco> movimientos(long cuentaBancoId, LocalDate desde, LocalDate hasta) {
         return db.lista("SELECT id, cuenta_banco_id, fecha, referencia, descripcion, tipo, importe, conciliado, "
-                        + "conciliacion_id, comprobante_id FROM movimiento_banco WHERE cuenta_banco_id = ? "
-                        + "AND fecha BETWEEN ? AND ? ORDER BY fecha, id",
+                + "conciliacion_id, comprobante_id FROM movimiento_banco WHERE cuenta_banco_id = ? "
+                + "AND fecha BETWEEN ? AND ? ORDER BY fecha, id",
                 rs -> new MovimientoBanco(rs.getLong(1), rs.getLong(2), rs.getDate(3).toLocalDate(),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getBigDecimal(7),
                         rs.getBoolean(8), (Long) rs.getObject(9), (Long) rs.getObject(10)),
@@ -143,7 +152,7 @@ public final class CajaService {
     }
 
     public Conciliacion conciliar(Usuario usuario, long cuentaBancoId, LocalDate fecha, BigDecimal saldoBanco,
-                                  List<Long> movimientosConciliados) {
+            List<Long> movimientosConciliados) {
         CuentaBanco cuenta = cuentas().stream().filter(c -> c.id() == cuentaBancoId).findFirst()
                 .orElseThrow(() -> new ReglaNegocioException("La cuenta bancaria no existe"));
         if (saldoBanco == null) {
@@ -170,13 +179,13 @@ public final class CajaService {
         }
         auditoria.registrar(usuario, "CAJA.CONCILIAR", "conciliacion", id,
                 "Conciliacion " + estado + " de la cuenta " + cuenta.banco() + ": banco "
-                        + Dinero.formato(saldoBanco) + " libros " + Dinero.formato(libros));
+                + Dinero.formato(saldoBanco) + " libros " + Dinero.formato(libros));
         return new Conciliacion(id, cuentaBancoId, fecha, Dinero.de(saldoBanco), libros, estado);
     }
 
     public Reporte reporteConciliacion(long conciliacionId) {
         Conciliacion c = db.uno("SELECT id, cuenta_banco_id, fecha, saldo_banco, saldo_libros, estado "
-                        + "FROM conciliacion WHERE id = ?", rs -> new Conciliacion(rs.getLong(1), rs.getLong(2),
+                + "FROM conciliacion WHERE id = ?", rs -> new Conciliacion(rs.getLong(1), rs.getLong(2),
                         rs.getDate(3).toLocalDate(), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getString(6)),
                 conciliacionId)
                 .orElseThrow(() -> new ReglaNegocioException("La conciliacion no existe"));
@@ -186,8 +195,8 @@ public final class CajaService {
                 new int[]{16, 40, 10, 16},
                 new boolean[]{false, false, false, true});
         for (MovimientoBanco m : db.lista("SELECT id, cuenta_banco_id, fecha, referencia, descripcion, tipo, "
-                        + "importe, conciliado, conciliacion_id, comprobante_id FROM movimiento_banco "
-                        + "WHERE conciliacion_id = ? ORDER BY fecha, id",
+                + "importe, conciliado, conciliacion_id, comprobante_id FROM movimiento_banco "
+                + "WHERE conciliacion_id = ? ORDER BY fecha, id",
                 rs -> new MovimientoBanco(rs.getLong(1), rs.getLong(2), rs.getDate(3).toLocalDate(),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getBigDecimal(7),
                         rs.getBoolean(8), (Long) rs.getObject(9), (Long) rs.getObject(10)), conciliacionId)) {
@@ -207,11 +216,11 @@ public final class CajaService {
                 new int[]{16, 18, 18, 18},
                 new boolean[]{false, true, true, true});
         List<Object[]> filas = db.lista("SELECT YEAR(fecha) AS anio, MONTH(fecha) AS mes, "
-                        + "SUM(CASE WHEN tipo = 'INGRESO' THEN importe ELSE 0 END) AS ingresos, "
-                        + "SUM(CASE WHEN tipo = 'EGRESO' THEN importe ELSE 0 END) AS egresos "
-                        + "FROM movimiento_banco WHERE fecha BETWEEN ? AND ? GROUP BY YEAR(fecha), MONTH(fecha) "
-                        + "ORDER BY anio, mes", rs -> new Object[]{rs.getInt(1), rs.getInt(2),
-                        rs.getBigDecimal(3), rs.getBigDecimal(4)}, desde, hasta);
+                + "SUM(CASE WHEN tipo = 'INGRESO' THEN importe ELSE 0 END) AS ingresos, "
+                + "SUM(CASE WHEN tipo = 'EGRESO' THEN importe ELSE 0 END) AS egresos "
+                + "FROM movimiento_banco WHERE fecha BETWEEN ? AND ? GROUP BY YEAR(fecha), MONTH(fecha) "
+                + "ORDER BY anio, mes", rs -> new Object[]{rs.getInt(1), rs.getInt(2),
+                    rs.getBigDecimal(3), rs.getBigDecimal(4)}, desde, hasta);
         BigDecimal totalIngresos = BigDecimal.ZERO;
         BigDecimal totalEgresos = BigDecimal.ZERO;
         for (Object[] fila : filas) {

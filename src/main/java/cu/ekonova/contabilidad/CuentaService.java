@@ -8,7 +8,9 @@ import cu.ekonova.db.Db;
 import java.util.List;
 import java.util.Optional;
 
-/** Plan de cuentas: altas, cambios y bajas con validaciones contables. */
+/**
+ * Plan de cuentas: altas, cambios y bajas con validaciones contables.
+ */
 public final class CuentaService {
 
     private final Db db;
@@ -36,8 +38,8 @@ public final class CuentaService {
     }
 
     public Cuenta obtener(String codigo) {
-        return buscar(codigo).orElseThrow(() ->
-                new ReglaNegocioException("La cuenta " + codigo + " no existe en el plan de cuentas"));
+        return buscar(codigo).orElseThrow(()
+                -> new ReglaNegocioException("La cuenta " + codigo + " no existe en el plan de cuentas"));
     }
 
     public boolean esAfectable(String codigo) {
@@ -71,7 +73,7 @@ public final class CuentaService {
                 : naturaleza.toUpperCase();
         boolean nominal = "INGRESO".equals(tipo) || "GASTO".equals(tipo) || "COSTO".equals(tipo);
         db.ejecutar("INSERT INTO cuenta (codigo, nombre, tipo, naturaleza, padre, nivel, es_nominal, activa) "
-                        + "VALUES (?,?,?,?,?,?,?,TRUE)",
+                + "VALUES (?,?,?,?,?,?,?,TRUE)",
                 codigo, nombre.trim(), tipo.toUpperCase(), naturalezaFinal,
                 padre == null || padre.isBlank() ? null : padre, nivel, nominal);
         auditoria.registrar(usuario, "CUENTA.CREAR", "cuenta", codigo, "Cuenta creada: " + codigo + " " + nombre);

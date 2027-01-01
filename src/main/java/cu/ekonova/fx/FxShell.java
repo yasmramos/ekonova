@@ -17,7 +17,9 @@ import javafx.scene.layout.VBox;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Ventana principal con navegacion lateral y barra de estado. */
+/**
+ * Ventana principal con navegacion lateral y barra de estado.
+ */
 public final class FxShell {
 
     private final FxContext ctx;
@@ -56,39 +58,70 @@ public final class FxShell {
             b.getStyleClass().add("fx-nav-active");
         }
         Parent vista = switch (clave) {
-            case "comprobantes" -> FxContabilidad.comprobantes(ctx, this);
-            case "mayor" -> FxContabilidad.mayor(ctx, this);
-            case "balance" -> FxContabilidad.balance(ctx, this);
-            case "apertura" -> FxContabilidad.apertura(ctx, this);
-            case "cierres" -> FxContabilidad.cierres(ctx, this);
-            case "caja" -> FxModulos.caja(ctx, this);
-            case "inventario" -> FxModulos.inventario(ctx, this);
-            case "facturacion" -> FxModulos.facturacion(ctx, this);
-            case "cobros" -> FxModulos.cobros(ctx, this);
-            case "activos" -> FxModulos.activos(ctx, this);
-            case "nominas" -> FxModulos.nominas(ctx, this);
-            case "reportes" -> FxReportes.reportes(ctx, this);
-            case "auditoria" -> FxReportes.auditoria(ctx, this);
-            case "ayuda" -> FxReportes.ayuda(ctx, this);
-            default -> FxDashboard.crear(ctx, this);
+            case "comprobantes" ->
+                FxContabilidad.comprobantes(ctx, this);
+            case "mayor" ->
+                FxContabilidad.mayor(ctx, this);
+            case "balance" ->
+                FxContabilidad.balance(ctx, this);
+            case "apertura" ->
+                FxContabilidad.apertura(ctx, this);
+            case "cierres" ->
+                FxContabilidad.cierres(ctx, this);
+            case "caja" ->
+                FxModulos.caja(ctx, this);
+            case "inventario" ->
+                FxModulos.inventario(ctx, this);
+            case "facturacion" ->
+                FxModulos.facturacion(ctx, this);
+            case "cobros" ->
+                FxModulos.cobros(ctx, this);
+            case "activos" ->
+                FxModulos.activos(ctx, this);
+            case "nominas" ->
+                FxModulos.nominas(ctx, this);
+            case "reportes" ->
+                FxReportes.reportes(ctx, this);
+            case "auditoria" ->
+                FxReportes.auditoria(ctx, this);
+            case "ayuda" ->
+                FxReportes.ayuda(ctx, this);
+            default ->
+                FxDashboard.crear(ctx, this);
         };
         titulo.setText(switch (clave) {
-            case "inicio" -> "Inicio";
-            case "comprobantes" -> "Comprobantes";
-            case "mayor" -> "Mayor";
-            case "balance" -> "Balance de comprobacion";
-            case "apertura" -> "Apertura de saldos";
-            case "cierres" -> "Cierres y estados financieros";
-            case "caja" -> "Efectivo, caja y banco";
-            case "inventario" -> "Inventarios";
-            case "facturacion" -> "Facturacion";
-            case "cobros" -> "Cobros y pagos";
-            case "activos" -> "Activos fijos";
-            case "nominas" -> "Nominas";
-            case "reportes" -> "Reportes";
-            case "auditoria" -> "Auditoria y salvas";
-            case "ayuda" -> "Ayuda";
-            default -> "Inicio";
+            case "inicio" ->
+                "Inicio";
+            case "comprobantes" ->
+                "Comprobantes";
+            case "mayor" ->
+                "Mayor";
+            case "balance" ->
+                "Balance de comprobacion";
+            case "apertura" ->
+                "Apertura de saldos";
+            case "cierres" ->
+                "Cierres y estados financieros";
+            case "caja" ->
+                "Efectivo, caja y banco";
+            case "inventario" ->
+                "Inventarios";
+            case "facturacion" ->
+                "Facturacion";
+            case "cobros" ->
+                "Cobros y pagos";
+            case "activos" ->
+                "Activos fijos";
+            case "nominas" ->
+                "Nominas";
+            case "reportes" ->
+                "Reportes";
+            case "auditoria" ->
+                "Auditoria y salvas";
+            case "ayuda" ->
+                "Ayuda";
+            default ->
+                "Inicio";
         });
         contenido.getChildren().setAll(vista);
         actualizarBarra();
@@ -115,7 +148,11 @@ public final class FxShell {
         marca.getStyleClass().add("fx-sidebar-brand");
         Label sub = new Label("CONTABILIDAD CUBA");
         sub.getStyleClass().add("fx-sidebar-sub");
-        lado.getChildren().addAll(marca, sub, new Region() {{ setMinHeight(16); }});
+        lado.getChildren().addAll(marca, sub, new Region() {
+            {
+                setMinHeight(16);
+            }
+        });
 
         lado.getChildren().add(seccion("OPERACION"));
         lado.getChildren().add(nav("inicio", "  Inicio"));

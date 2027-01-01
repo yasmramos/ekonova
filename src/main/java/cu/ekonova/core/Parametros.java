@@ -5,8 +5,11 @@ import cu.ekonova.db.Db;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Parametros configurables del sistema. */
+/**
+ * Parametros configurables del sistema.
+ */
 public final class Parametros {
+
     private final Db db;
 
     public Parametros(Db db) {

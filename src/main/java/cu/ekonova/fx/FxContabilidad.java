@@ -28,7 +28,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-/** Pantallas de contabilidad: comprobantes, mayor, balance, apertura y cierres. */
+/**
+ * Pantallas de contabilidad: comprobantes, mayor, balance, apertura y cierres.
+ */
 public final class FxContabilidad {
 
     private FxContabilidad() {

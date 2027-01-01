@@ -14,7 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-/** Consola de operaciones para uso monousuario o para administracion del servidor. */
+/**
+ * Consola de operaciones para uso monousuario o para administracion del
+ * servidor.
+ */
 public final class Cli {
 
     private final Aplicacion app;
@@ -45,26 +48,44 @@ public final class Cli {
             String opcion = leer("Opcion: ");
             try {
                 switch (opcion) {
-                    case "1" -> estado();
-                    case "2" -> cuentas();
-                    case "3" -> nuevoComprobante();
-                    case "4" -> comprobantes();
-                    case "5" -> mayor();
-                    case "6" -> System.out.println(app.reportes.balanceComprobacion(
-                            app.periodos.vigente().ejercicio(), app.periodos.vigente().mes()).texto());
-                    case "7" -> cierre();
-                    case "8" -> reportes();
-                    case "9" -> inventario();
-                    case "10" -> facturacion();
-                    case "11" -> cobros();
-                    case "12" -> activos();
-                    case "13" -> nominas();
-                    case "14" -> salvas();
-                    case "15" -> app.auditoria.listar(30).forEach(r -> System.out.println(
-                            r.fecha() + " " + r.usuario() + " " + r.proceso() + " " + r.detalle()));
-                    case "16" -> ayuda();
-                    case "0" -> salir = true;
-                    default -> System.out.println("Opcion no valida");
+                    case "1" ->
+                        estado();
+                    case "2" ->
+                        cuentas();
+                    case "3" ->
+                        nuevoComprobante();
+                    case "4" ->
+                        comprobantes();
+                    case "5" ->
+                        mayor();
+                    case "6" ->
+                        System.out.println(app.reportes.balanceComprobacion(
+                                app.periodos.vigente().ejercicio(), app.periodos.vigente().mes()).texto());
+                    case "7" ->
+                        cierre();
+                    case "8" ->
+                        reportes();
+                    case "9" ->
+                        inventario();
+                    case "10" ->
+                        facturacion();
+                    case "11" ->
+                        cobros();
+                    case "12" ->
+                        activos();
+                    case "13" ->
+                        nominas();
+                    case "14" ->
+                        salvas();
+                    case "15" ->
+                        app.auditoria.listar(30).forEach(r -> System.out.println(
+                                r.fecha() + " " + r.usuario() + " " + r.proceso() + " " + r.detalle()));
+                    case "16" ->
+                        ayuda();
+                    case "0" ->
+                        salir = true;
+                    default ->
+                        System.out.println("Opcion no valida");
                 }
             } catch (ReglaNegocioException e) {
                 System.out.println("AVISO: " + e.getMessage());
@@ -159,12 +180,18 @@ public final class Cli {
         String opcion = leer("Reporte: ");
         Periodo p = app.periodos.vigente();
         String texto = switch (opcion) {
-            case "1" -> app.reportes.balanceGeneral(p.ejercicio(), p.mes()).texto();
-            case "2" -> app.reportes.estadoResultados(p.ejercicio(), p.mes()).texto();
-            case "3" -> app.reportes.edicionComprobantes(p.ejercicio(), p.mes()).texto();
-            case "4" -> app.reportes.listadoComprobantes(p.ejercicio(), p.mes()).texto();
-            case "5" -> app.reportes.ficheroHistorico("101", "999", p.ejercicio(), 1, p.mes()).texto();
-            default -> "Reporte no valido";
+            case "1" ->
+                app.reportes.balanceGeneral(p.ejercicio(), p.mes()).texto();
+            case "2" ->
+                app.reportes.estadoResultados(p.ejercicio(), p.mes()).texto();
+            case "3" ->
+                app.reportes.edicionComprobantes(p.ejercicio(), p.mes()).texto();
+            case "4" ->
+                app.reportes.listadoComprobantes(p.ejercicio(), p.mes()).texto();
+            case "5" ->
+                app.reportes.ficheroHistorico("101", "999", p.ejercicio(), 1, p.mes()).texto();
+            default ->
+                "Reporte no valido";
         };
         System.out.println(texto);
     }
@@ -181,7 +208,7 @@ public final class Cli {
             var p = app.inventario.producto(producto);
             long lote = app.inventario.capturarLote(usuario, opcion.equals("1") ? "ENTRADA" : "SALIDA",
                     LocalDate.now(), List.of(new cu.ekonova.inventario.InventarioService.EntradaMovimiento(
-                            p.almacen(), producto, documento, 1, cantidad, null, null, null, "501")));
+                    p.almacen(), producto, documento, 1, cantidad, null, null, null, "501")));
             System.out.println("Lote " + lote + " capturado");
         } else if (opcion.equals("3")) {
             long lote = Long.parseLong(leer("Lote: "));

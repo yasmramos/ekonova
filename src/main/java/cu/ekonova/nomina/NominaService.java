@@ -19,23 +19,30 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Modulo de nominas: trabajadores, calculo, retenciones y submayor de vacaciones. */
+/**
+ * Modulo de nominas: trabajadores, calculo, retenciones y submayor de
+ * vacaciones.
+ */
 public final class NominaService {
 
     public record Trabajador(String codigo, String nombre, BigDecimal salarioBase, String categoria,
-                             boolean activo, BigDecimal diasVacaciones, BigDecimal importeVacaciones) {
+            boolean activo, BigDecimal diasVacaciones, BigDecimal importeVacaciones) {
+
     }
 
     public record Entrada(String trabajador, BigDecimal dias, BigDecimal otrosDescuentos) {
+
     }
 
     public record Detalle(long id, String trabajador, String nombre, BigDecimal dias, BigDecimal salario,
-                          BigDecimal vacaciones, BigDecimal seguridadSocial, BigDecimal impuestoFt,
-                          BigDecimal otros, BigDecimal neto) {
+            BigDecimal vacaciones, BigDecimal seguridadSocial, BigDecimal impuestoFt,
+            BigDecimal otros, BigDecimal neto) {
+
     }
 
     public record Nomina(long id, String tipo, LocalDate fecha, int ejercicio, int mes, BigDecimal total,
-                         Long comprobanteId, String estado) {
+            Long comprobanteId, String estado) {
+
     }
 
     private final Db db;
@@ -46,7 +53,7 @@ public final class NominaService {
     private final ReporteService reportes;
 
     public NominaService(Db db, Auditoria auditoria, ComprobanteService comprobantes, PeriodoService periodos,
-                         Parametros parametros, ReporteService reportes) {
+            Parametros parametros, ReporteService reportes) {
         this.db = db;
         this.auditoria = auditoria;
         this.comprobantes = comprobantes;
@@ -56,7 +63,7 @@ public final class NominaService {
     }
 
     public void crearTrabajador(Usuario usuario, String codigo, String nombre, BigDecimal salarioBase,
-                                String categoria) {
+            String categoria) {
         if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()) {
             throw new ReglaNegocioException("Debe indicar codigo y nombre del trabajador");
         }
@@ -76,7 +83,7 @@ public final class NominaService {
 
     public Trabajador trabajador(String codigo) {
         return db.uno("SELECT codigo, nombre, salario_base, categoria, activo, dias_vacaciones, "
-                        + "importe_vacaciones FROM trabajador WHERE codigo = ?", NominaService::mapearTrabajador,
+                + "importe_vacaciones FROM trabajador WHERE codigo = ?", NominaService::mapearTrabajador,
                 codigo)
                 .orElseThrow(() -> new ReglaNegocioException("El trabajador " + codigo + " no existe"));
     }
@@ -149,17 +156,17 @@ public final class NominaService {
                         ? retencionesPendientes(t.codigo()) : e.otrosDescuentos();
                 BigDecimal neto = bruto.subtract(seguridadSocial).subtract(otros);
                 db.ejecutar("INSERT INTO nomina_detalle (nomina_id, trabajador, dias, salario, vacaciones, "
-                                + "seguridad_social, impuesto_ft, otros_descuentos, neto) "
-                                + "VALUES (?,?,?,?,?,?,?,?,?)",
+                        + "seguridad_social, impuesto_ft, otros_descuentos, neto) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?)",
                         nominaId, t.codigo(), dias, Dinero.de(bruto), vacaciones, seguridadSocial,
                         impuesto, Dinero.de(otros), Dinero.de(neto));
                 if ("VACACIONES".equals(tipoNormalizado)) {
                     db.ejecutar("UPDATE trabajador SET dias_vacaciones = GREATEST(dias_vacaciones - ?, 0), "
-                                    + "importe_vacaciones = GREATEST(importe_vacaciones - ?, 0) WHERE codigo = ?",
+                            + "importe_vacaciones = GREATEST(importe_vacaciones - ?, 0) WHERE codigo = ?",
                             dias, Dinero.de(bruto), t.codigo());
                 } else {
                     db.ejecutar("UPDATE trabajador SET dias_vacaciones = dias_vacaciones + ?, "
-                                    + "importe_vacaciones = importe_vacaciones + ? WHERE codigo = ?",
+                            + "importe_vacaciones = importe_vacaciones + ? WHERE codigo = ?",
                             dias.multiply(BigDecimal.valueOf(2.5)).divide(BigDecimal.valueOf(30), 2,
                                     RoundingMode.HALF_UP), vacaciones, t.codigo());
                 }
@@ -191,7 +198,7 @@ public final class NominaService {
                     Dinero.de(totalBruto), c.id(), nominaId);
             auditoria.registrar(usuario, "NOMINA.CALCULAR", "nomina", nominaId,
                     "Nomina " + tipoNormalizado + " por " + Dinero.formato(totalBruto)
-                            + " CUP bruto y " + Dinero.formato(totalNeto) + " CUP neto");
+                    + " CUP bruto y " + Dinero.formato(totalNeto) + " CUP neto");
             return nomina(nominaId);
         });
     }
@@ -199,13 +206,13 @@ public final class NominaService {
     public Nomina nomina(long id) {
         return db.uno("SELECT id, tipo, fecha, ejercicio, mes, total, comprobante_id, estado FROM nomina "
                 + "WHERE id = ?", rs -> new Nomina(rs.getLong(1), rs.getString(2), rs.getDate(3).toLocalDate(),
-                rs.getInt(4), rs.getInt(5), rs.getBigDecimal(6), (Long) rs.getObject(7), rs.getString(8)), id)
+                        rs.getInt(4), rs.getInt(5), rs.getBigDecimal(6), (Long) rs.getObject(7), rs.getString(8)), id)
                 .orElseThrow(() -> new ReglaNegocioException("La nomina " + id + " no existe"));
     }
 
     public List<Nomina> nominas(int ejercicio, int mes) {
         return db.lista("SELECT id, tipo, fecha, ejercicio, mes, total, comprobante_id, estado FROM nomina "
-                        + "WHERE ejercicio = ? AND mes = ? ORDER BY id",
+                + "WHERE ejercicio = ? AND mes = ? ORDER BY id",
                 rs -> new Nomina(rs.getLong(1), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getInt(4),
                         rs.getInt(5), rs.getBigDecimal(6), (Long) rs.getObject(7), rs.getString(8)),
                 ejercicio, mes);
@@ -226,7 +233,7 @@ public final class NominaService {
         Reporte r = new Reporte(reportes.entidad(), "Nomina de " + n.tipo().toLowerCase(),
                 "Nomina No. " + nominaId + " del " + n.fecha(),
                 new String[]{"CODIGO", "TRABAJADOR", "DIAS", "SALARIO", "VACAC.", "SEG. SOC.", "IMP. F.T.",
-                        "OTROS", "NETO"},
+                    "OTROS", "NETO"},
                 new int[]{8, 24, 7, 12, 10, 10, 10, 10, 12},
                 new boolean[]{false, false, true, true, true, true, true, true, true});
         for (Detalle d : detalles(nominaId)) {

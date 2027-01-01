@@ -9,7 +9,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Apertura de saldos en el Mayor a partir de un Balance de Comprobacion. */
+/**
+ * Apertura de saldos en el Mayor a partir de un Balance de Comprobacion.
+ */
 public final class AperturaService {
 
     private final Db db;
@@ -18,7 +20,7 @@ public final class AperturaService {
     private final ComprobanteService comprobantes;
 
     public AperturaService(Db db, Auditoria auditoria, PeriodoService periodos,
-                           ComprobanteService comprobantes) {
+            ComprobanteService comprobantes) {
         this.db = db;
         this.auditoria = auditoria;
         this.periodos = periodos;
@@ -56,7 +58,7 @@ public final class AperturaService {
 
     public void cerrar(Usuario usuario, int ejercicio) {
         long comprobanteId = db.uno("SELECT comprobante_id FROM apertura WHERE ejercicio = ?",
-                        rs -> rs.getLong(1), ejercicio)
+                rs -> rs.getLong(1), ejercicio)
                 .orElseThrow(() -> new ReglaNegocioException("No existe apertura registrada para " + ejercicio));
         String estado = db.uno("SELECT estado FROM apertura WHERE ejercicio = ?", rs -> rs.getString(1), ejercicio)
                 .orElse("ABIERTA");

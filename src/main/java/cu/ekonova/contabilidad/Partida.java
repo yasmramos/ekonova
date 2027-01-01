@@ -5,8 +5,8 @@ import cu.ekonova.core.Dinero;
 import java.math.BigDecimal;
 
 public record Partida(int linea, String cuenta, String descripcion,
-                      BigDecimal debe, BigDecimal haber, BigDecimal debeCup, BigDecimal haberCup,
-                      String centroCosto) {
+        BigDecimal debe, BigDecimal haber, BigDecimal debeCup, BigDecimal haberCup,
+        String centroCosto) {
 
     public static Partida de(String cuenta, String descripcion, BigDecimal debe, BigDecimal haber) {
         return new Partida(0, cuenta, descripcion, Dinero.de(debe), Dinero.de(haber),

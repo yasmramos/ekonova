@@ -3,8 +3,11 @@ package cu.ekonova.core;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Operaciones monetarias con redondeo contable a dos decimales. */
+/**
+ * Operaciones monetarias con redondeo contable a dos decimales.
+ */
 public final class Dinero {
+
     public static final int ESCALA = 2;
     public static final RoundingMode REDONDEO = RoundingMode.HALF_UP;
 

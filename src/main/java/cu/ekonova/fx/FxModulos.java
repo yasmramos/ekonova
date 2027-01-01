@@ -34,7 +34,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-/** Pantallas de los modulos operativos. */
+/**
+ * Pantallas de los modulos operativos.
+ */
 public final class FxModulos {
 
     private FxModulos() {
@@ -72,7 +74,6 @@ public final class FxModulos {
     }
 
     // ------------------------------------------------------------------ caja
-
     public static Parent caja(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
@@ -172,7 +173,7 @@ public final class FxModulos {
 
     private static void conciliar(FxContext ctx, CajaService.CuentaBanco cuenta, Runnable cargar) {
         List<CajaService.MovimientoBanco> pendientes = ctx.app().caja.movimientos(cuenta.id(),
-                        ctx.periodo().inicio(), ctx.periodo().fin()).stream()
+                ctx.periodo().inicio(), ctx.periodo().fin()).stream()
                 .filter(m -> !m.conciliado()).toList();
         VBox lista = new VBox(6);
         List<CheckBox> checks = new ArrayList<>();
@@ -206,7 +207,6 @@ public final class FxModulos {
     }
 
     // ------------------------------------------------------------ inventario
-
     public static Parent inventario(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
@@ -334,7 +334,6 @@ public final class FxModulos {
     }
 
     // ------------------------------------------------------------ facturacion
-
     public static Parent facturacion(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
@@ -455,9 +454,7 @@ public final class FxModulos {
         });
     }
 
-    
     // ------------------------------------------------------------ cobros
-
     public static Parent cobros(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
@@ -566,7 +563,7 @@ public final class FxModulos {
         TextField importe = FxUtil.texto("0.00");
         importe.setText(d.pendiente().toPlainString());
         VBox caja = new VBox(10, FxUtil.muted("Documento " + d.documento() + " de " + d.tercero()
-                        + " con pendiente " + FxUtil.money(d.pendiente())),
+                + " con pendiente " + FxUtil.money(d.pendiente())),
                 FxUtil.campo("Cuenta de banco", banco), FxUtil.campo("Fecha", fecha),
                 FxUtil.campo("Importe", importe));
         caja.setPrefWidth(440);
@@ -586,7 +583,6 @@ public final class FxModulos {
     }
 
     // ------------------------------------------------------------ activos
-
     public static Parent activos(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
@@ -660,7 +656,6 @@ public final class FxModulos {
     }
 
     // ------------------------------------------------------------ nominas
-
     public static Parent nominas(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
@@ -766,8 +761,8 @@ public final class FxModulos {
     }
 
     // ------------------------------------------------------------ lineas de factura
-
     private static final class LineasEditor extends VBox {
+
         private final FxContext ctx;
         private final VBox filas = new VBox(6);
 
@@ -810,6 +805,7 @@ public final class FxModulos {
         }
 
         private final class Fila extends HBox {
+
             private final ComboBox<InventarioService.Producto> producto = new ComboBox<>();
             private final TextField descripcion = new TextField();
             private final TextField cantidad = new TextField("1");

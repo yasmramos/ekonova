@@ -19,20 +19,25 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Modulo de activos fijos tangibles: carga, depreciacion, movimientos y reportes. */
+/**
+ * Modulo de activos fijos tangibles: carga, depreciacion, movimientos y
+ * reportes.
+ */
 public final class ActivosService {
 
     public record Activo(long id, String inventario, String descripcion, String area, String cuenta,
-                         BigDecimal valorInicial, BigDecimal valorResidual, int vidaMeses,
-                         BigDecimal depreciacionAcum, LocalDate fechaAlta, String estado, String tipo,
-                         String cuentaDepreciacion) {
+            BigDecimal valorInicial, BigDecimal valorResidual, int vidaMeses,
+            BigDecimal depreciacionAcum, LocalDate fechaAlta, String estado, String tipo,
+            String cuentaDepreciacion) {
+
         public BigDecimal valorNeto() {
             return valorInicial.subtract(depreciacionAcum);
         }
     }
 
     public record MovimientoActivo(long id, long activoId, String tipo, LocalDate fecha,
-                                   BigDecimal importe, String detalle, Long comprobanteId) {
+            BigDecimal importe, String detalle, Long comprobanteId) {
+
     }
 
     private final Db db;
@@ -44,7 +49,7 @@ public final class ActivosService {
     private final ReporteService reportes;
 
     public ActivosService(Db db, Auditoria auditoria, ComprobanteService comprobantes, PeriodoService periodos,
-                          CuentaService cuentas, MayorService mayor, ReporteService reportes) {
+            CuentaService cuentas, MayorService mayor, ReporteService reportes) {
         this.db = db;
         this.auditoria = auditoria;
         this.comprobantes = comprobantes;
@@ -55,8 +60,8 @@ public final class ActivosService {
     }
 
     public long cargar(Usuario usuario, String inventario, String descripcion, String area, String cuenta,
-                       BigDecimal valorInicial, BigDecimal valorResidual, int vidaMeses, LocalDate fechaAlta,
-                       String tipo, String cuentaDepreciacion) {
+            BigDecimal valorInicial, BigDecimal valorResidual, int vidaMeses, LocalDate fechaAlta,
+            String tipo, String cuentaDepreciacion) {
         if (inventario == null || inventario.isBlank() || descripcion == null || descripcion.isBlank()) {
             throw new ReglaNegocioException("Debe indicar el numero de inventario y la descripcion del activo");
         }
@@ -73,8 +78,8 @@ public final class ActivosService {
             throw new ReglaNegocioException("Ya existe un activo con el inventario " + inventario);
         }
         long id = db.insertar("INSERT INTO activo_fijo (inventario, descripcion, area, cuenta, valor_inicial, "
-                        + "valor_residual, vida_util_meses, depreciacion_acum, fecha_alta, estado, tipo, "
-                        + "cuenta_depreciacion) VALUES (?,?,?,?,?,?,?,0,?,?,?,?)",
+                + "valor_residual, vida_util_meses, depreciacion_acum, fecha_alta, estado, tipo, "
+                + "cuenta_depreciacion) VALUES (?,?,?,?,?,?,?,0,?,?,?,?)",
                 inventario, descripcion, area, cuenta, Dinero.de(valorInicial),
                 Dinero.de(valorResidual), vidaMeses, fechaAlta, "ACTIVO", tipo, cuentaDepreciacion);
         db.ejecutar("INSERT INTO movimiento_activo (activo_id, tipo, fecha, importe, detalle) VALUES (?,?,?,?,?)",
@@ -92,8 +97,8 @@ public final class ActivosService {
 
     public Activo activo(long id) {
         return db.uno("SELECT id, inventario, descripcion, area, cuenta, valor_inicial, valor_residual, "
-                        + "vida_util_meses, depreciacion_acum, fecha_alta, estado, tipo, cuenta_depreciacion "
-                        + "FROM activo_fijo WHERE id = ?", ActivosService::mapear, id)
+                + "vida_util_meses, depreciacion_acum, fecha_alta, estado, tipo, cuenta_depreciacion "
+                + "FROM activo_fijo WHERE id = ?", ActivosService::mapear, id)
                 .orElseThrow(() -> new ReglaNegocioException("El activo fijo " + id + " no existe"));
     }
 
@@ -165,7 +170,7 @@ public final class ActivosService {
         Comprobante c = comprobantes.crear(usuario, fecha, "OPERACION", "BAJA-" + a.inventario(),
                 "Baja del activo " + a.descripcion() + ": " + motivo, "CUP",
                 List.of(Partida.de("122", "Depreciacion acumulada dada de baja", a.depreciacionAcum(),
-                                BigDecimal.ZERO),
+                        BigDecimal.ZERO),
                         Partida.de("505", "Perdida por baja de activo", resto, BigDecimal.ZERO),
                         Partida.de("121", "Baja de activo fijo", BigDecimal.ZERO, a.valorInicial())));
         c = comprobantes.postear(usuario, c.id());
@@ -201,9 +206,9 @@ public final class ActivosService {
         Comprobante c = comprobantes.crear(usuario, fecha, "OPERACION", "REVAL-" + a.inventario(),
                 "Revalorizacion del activo " + a.descripcion(), "CUP",
                 diferencia.signum() > 0
-                        ? List.of(Partida.de("121", "Revalorizacion de activo", diferencia, BigDecimal.ZERO),
+                ? List.of(Partida.de("121", "Revalorizacion de activo", diferencia, BigDecimal.ZERO),
                         Partida.de("310", "Revalorizacion de activo", BigDecimal.ZERO, diferencia))
-                        : List.of(Partida.de("310", "Revalorizacion de activo", diferencia.negate(), BigDecimal.ZERO),
+                : List.of(Partida.de("310", "Revalorizacion de activo", diferencia.negate(), BigDecimal.ZERO),
                         Partida.de("121", "Revalorizacion de activo", BigDecimal.ZERO, diferencia.negate())));
         c = comprobantes.postear(usuario, c.id());
         db.ejecutar("UPDATE activo_fijo SET valor_inicial = ? WHERE id = ?", Dinero.de(nuevoValor), activoId);
@@ -215,7 +220,7 @@ public final class ActivosService {
     }
 
     public void reparacion(Usuario usuario, long activoId, BigDecimal importe, LocalDate fecha,
-                           String contrapartida) {
+            String contrapartida) {
         Activo a = activo(activoId);
         if (importe == null || importe.signum() <= 0) {
             throw new ReglaNegocioException("El importe de la reparacion debe ser mayor que cero");
@@ -229,7 +234,7 @@ public final class ActivosService {
         db.ejecutar("UPDATE activo_fijo SET valor_inicial = valor_inicial + ? WHERE id = ?",
                 Dinero.de(importe), activoId);
         db.ejecutar("INSERT INTO movimiento_activo (activo_id, tipo, fecha, importe, detalle, comprobante_id) "
-                        + "VALUES (?,?,?,?,?,?)", activoId, "REPARACION", fecha, Dinero.de(importe),
+                + "VALUES (?,?,?,?,?,?)", activoId, "REPARACION", fecha, Dinero.de(importe),
                 "Reparacion que incrementa el valor", c.id());
         auditoria.registrar(usuario, "ACTIVOS.REPARACION", "activo_fijo", activoId,
                 "Reparacion de " + Dinero.formato(importe) + " CUP");
@@ -268,10 +273,10 @@ public final class ActivosService {
                 new int[]{18, 9, 16, 16, 16},
                 new boolean[]{false, true, true, true, true});
         List<Object[]> filas = db.lista("SELECT area, COUNT(*), SUM(valor_inicial), SUM(depreciacion_acum), "
-                        + "SUM(valor_inicial - depreciacion_acum) FROM activo_fijo WHERE estado <> 'BAJA' "
-                        + "GROUP BY area ORDER BY area",
+                + "SUM(valor_inicial - depreciacion_acum) FROM activo_fijo WHERE estado <> 'BAJA' "
+                + "GROUP BY area ORDER BY area",
                 rs -> new Object[]{rs.getString(1), rs.getInt(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
-                        rs.getBigDecimal(5)});
+                    rs.getBigDecimal(5)});
         BigDecimal totalValor = BigDecimal.ZERO;
         BigDecimal totalDep = BigDecimal.ZERO;
         for (Object[] f : filas) {
@@ -292,8 +297,8 @@ public final class ActivosService {
                 new boolean[]{false, false, false, true, true});
         r.fila(a.fechaAlta(), "ALTA", a.descripcion(), a.valorInicial(), null);
         for (Object[] d : db.lista("SELECT ejercicio, mes, importe FROM depreciacion WHERE activo_id = ? "
-                        + "ORDER BY ejercicio, mes", rs -> new Object[]{rs.getInt(1), rs.getInt(2),
-                        rs.getBigDecimal(3)}, activoId)) {
+                + "ORDER BY ejercicio, mes", rs -> new Object[]{rs.getInt(1), rs.getInt(2),
+                    rs.getBigDecimal(3)}, activoId)) {
             r.fila(d[0] + "-" + String.format("%02d", d[1]), "DEPRECIACION", "Depreciacion mensual",
                     null, d[2]);
         }
@@ -307,7 +312,7 @@ public final class ActivosService {
 
     public List<MovimientoActivo> movimientos(long activoId) {
         return db.lista("SELECT id, activo_id, tipo, fecha, importe, detalle, comprobante_id "
-                        + "FROM movimiento_activo WHERE activo_id = ? ORDER BY fecha, id",
+                + "FROM movimiento_activo WHERE activo_id = ? ORDER BY fecha, id",
                 rs -> new MovimientoActivo(rs.getLong(1), rs.getLong(2), rs.getString(3),
                         rs.getDate(4).toLocalDate(), rs.getBigDecimal(5), rs.getString(6),
                         (Long) rs.getObject(7)), activoId);
@@ -320,10 +325,10 @@ public final class ActivosService {
                 new int[]{10, 14, 10, 34, 16},
                 new boolean[]{false, false, false, false, true});
         for (Object[] f : db.lista("SELECT m.fecha, a.inventario, m.tipo, m.detalle, m.importe "
-                        + "FROM movimiento_activo m JOIN activo_fijo a ON a.id = m.activo_id "
-                        + "WHERE m.tipo IN ('ALTA','BAJA') AND m.fecha BETWEEN ? AND ? ORDER BY m.fecha",
+                + "FROM movimiento_activo m JOIN activo_fijo a ON a.id = m.activo_id "
+                + "WHERE m.tipo IN ('ALTA','BAJA') AND m.fecha BETWEEN ? AND ? ORDER BY m.fecha",
                 rs -> new Object[]{rs.getDate(1).toLocalDate(), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getBigDecimal(5)}, desde, hasta)) {
+                    rs.getString(4), rs.getBigDecimal(5)}, desde, hasta)) {
             r.fila(f[0], f[1], f[2], f[3], f[4]);
         }
         return r;
@@ -336,10 +341,10 @@ public final class ActivosService {
                 new int[]{10, 12, 26, 14, 28},
                 new boolean[]{false, false, false, true, false});
         for (Object[] f : db.lista("SELECT m.fecha, a.inventario, a.descripcion, m.importe, m.detalle "
-                        + "FROM movimiento_activo m JOIN activo_fijo a ON a.id = m.activo_id "
-                        + "WHERE m.tipo = ? ORDER BY m.fecha, m.id",
+                + "FROM movimiento_activo m JOIN activo_fijo a ON a.id = m.activo_id "
+                + "WHERE m.tipo = ? ORDER BY m.fecha, m.id",
                 rs -> new Object[]{rs.getDate(1).toLocalDate(), rs.getString(2), rs.getString(3),
-                        rs.getBigDecimal(4), rs.getString(5)}, tipo)) {
+                    rs.getBigDecimal(4), rs.getString(5)}, tipo)) {
             r.fila(f[0], f[1], f[2], f[3], f[4]);
         }
         return r;
@@ -365,10 +370,10 @@ public final class ActivosService {
                 new int[]{10, 32, 16, 16, 16},
                 new boolean[]{false, false, true, true, true});
         for (Object[] f : db.lista("SELECT cuenta, COUNT(*), SUM(valor_inicial), SUM(depreciacion_acum), "
-                        + "SUM(valor_inicial - depreciacion_acum) FROM activo_fijo WHERE estado <> 'BAJA' "
-                        + "GROUP BY cuenta ORDER BY cuenta",
+                + "SUM(valor_inicial - depreciacion_acum) FROM activo_fijo WHERE estado <> 'BAJA' "
+                + "GROUP BY cuenta ORDER BY cuenta",
                 rs -> new Object[]{rs.getString(1), rs.getInt(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
-                        rs.getBigDecimal(5)})) {
+                    rs.getBigDecimal(5)})) {
             r.fila(f[0], "Activos fijos tangibles", f[2], f[3], f[4]);
         }
         return r;

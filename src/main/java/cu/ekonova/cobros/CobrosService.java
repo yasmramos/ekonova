@@ -21,23 +21,30 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Modulo de cobros y pagos: derechos y obligaciones, aplicaciones y analisis por edades. */
+/**
+ * Modulo de cobros y pagos: derechos y obligaciones, aplicaciones y analisis
+ * por edades.
+ */
 public final class CobrosService {
 
     public record Tercero(String codigo, String nombre, String tipo, String cuenta,
-                          BigDecimal limiteCredito) {
+            BigDecimal limiteCredito) {
+
     }
 
     public record Documento(long id, String tipo, String tercero, String documento, LocalDate fecha,
-                            LocalDate vencimiento, BigDecimal importe, BigDecimal pendiente, String moneda,
-                            String origen, Long referenciaId) {
+            LocalDate vencimiento, BigDecimal importe, BigDecimal pendiente, String moneda,
+            String origen, Long referenciaId) {
+
     }
 
     public record Aplicacion(long documentoId, BigDecimal importe) {
+
     }
 
     public record Edad(String tercero, String nombre, String documento, LocalDate fecha,
-                       LocalDate vencimiento, BigDecimal pendiente, long dias, String rango) {
+            LocalDate vencimiento, BigDecimal pendiente, long dias, String rango) {
+
     }
 
     private final Db db;
@@ -50,7 +57,7 @@ public final class CobrosService {
     private final ReporteService reportes;
 
     public CobrosService(Db db, Auditoria auditoria, ComprobanteService comprobantes, PeriodoService periodos,
-                         CuentaService cuentas, CajaService caja, Parametros parametros, ReporteService reportes) {
+            CuentaService cuentas, CajaService caja, Parametros parametros, ReporteService reportes) {
         this.db = db;
         this.auditoria = auditoria;
         this.comprobantes = comprobantes;
@@ -66,7 +73,7 @@ public final class CobrosService {
         Object[] parametro = tipo == null || tipo.isBlank() ? new Object[]{} : new Object[]{tipo};
         return db.lista("SELECT codigo, nombre, tipo, cuenta, limite_credito FROM tercero" + filtro
                 + " ORDER BY nombre", rs -> new Tercero(rs.getString(1), rs.getString(2), rs.getString(3),
-                rs.getString(4), rs.getBigDecimal(5)), parametro);
+                        rs.getString(4), rs.getBigDecimal(5)), parametro);
     }
 
     public Tercero tercero(String codigo) {
@@ -77,7 +84,7 @@ public final class CobrosService {
     }
 
     public void crearTercero(Usuario usuario, String codigo, String nombre, String tipo, String cuenta,
-                             BigDecimal limiteCredito) {
+            BigDecimal limiteCredito) {
         if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()) {
             throw new ReglaNegocioException("Debe indicar codigo y nombre del tercero");
         }
@@ -92,10 +99,13 @@ public final class CobrosService {
         auditoria.registrar(usuario, "COBROS.TERCERO", "tercero", codigo, "Tercero creado: " + nombre);
     }
 
-    /** Registra un documento sin generar asiento (usado por facturacion o aperturas). */
+    /**
+     * Registra un documento sin generar asiento (usado por facturacion o
+     * aperturas).
+     */
     public long registrarDocumento(String tipo, String tercero, String documento, LocalDate fecha,
-                                   LocalDate vencimiento, BigDecimal importe, String moneda, String origen,
-                                   Long referenciaId) {
+            LocalDate vencimiento, BigDecimal importe, String moneda, String origen,
+            Long referenciaId) {
         if (!"CXC".equals(tipo) && !"CXP".equals(tipo)) {
             throw new ReglaNegocioException("El tipo de documento debe ser CXC o CXP");
         }
@@ -103,13 +113,13 @@ public final class CobrosService {
             throw new ReglaNegocioException("El importe del documento debe ser mayor que cero");
         }
         return db.insertar("INSERT INTO documento (tipo, tercero, documento, fecha, vencimiento, importe, "
-                        + "pendiente, moneda, origen, referencia_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                + "pendiente, moneda, origen, referencia_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 tipo, tercero, documento, fecha, vencimiento, Dinero.de(importe), Dinero.de(importe),
                 moneda, origen, referenciaId);
     }
 
     public Documento registrarCxC(Usuario usuario, String tercero, String documento, LocalDate fecha,
-                                  LocalDate vencimiento, BigDecimal importe, String moneda) {
+            LocalDate vencimiento, BigDecimal importe, String moneda) {
         Tercero t = tercero(tercero);
         periodos.exigirAbierto(fecha, "registrar la cuenta por cobrar");
         long id = registrarDocumento("CXC", tercero, documento, fecha, vencimiento, importe, moneda,
@@ -125,7 +135,7 @@ public final class CobrosService {
     }
 
     public Documento registrarCxP(Usuario usuario, String tercero, String documento, LocalDate fecha,
-                                  LocalDate vencimiento, BigDecimal importe, String moneda, String cuentaGasto) {
+            LocalDate vencimiento, BigDecimal importe, String moneda, String cuentaGasto) {
         Tercero t = tercero(tercero);
         periodos.exigirAbierto(fecha, "registrar la cuenta por pagar");
         long id = registrarDocumento("CXP", tercero, documento, fecha, vencimiento, importe, moneda,
@@ -142,7 +152,7 @@ public final class CobrosService {
 
     public Documento documento(long id) {
         return db.uno("SELECT id, tipo, tercero, documento, fecha, vencimiento, importe, pendiente, moneda, "
-                        + "origen, referencia_id FROM documento WHERE id = ?",
+                + "origen, referencia_id FROM documento WHERE id = ?",
                 rs -> new Documento(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getDate(5).toLocalDate(), rs.getDate(6) == null ? null : rs.getDate(6).toLocalDate(),
                         rs.getBigDecimal(7), rs.getBigDecimal(8), rs.getString(9), rs.getString(10),
@@ -173,18 +183,18 @@ public final class CobrosService {
     }
 
     public long cobrar(Usuario usuario, String tercero, String documento, LocalDate fecha, BigDecimal importe,
-                       String cuentaCaja, List<Aplicacion> aplicaciones) {
+            String cuentaCaja, List<Aplicacion> aplicaciones) {
         return registrarCobroPago(usuario, "COBRO", tercero, documento, fecha, importe, cuentaCaja, aplicaciones);
     }
 
     public long pagar(Usuario usuario, String tercero, String documento, LocalDate fecha, BigDecimal importe,
-                      String cuentaCaja, List<Aplicacion> aplicaciones) {
+            String cuentaCaja, List<Aplicacion> aplicaciones) {
         return registrarCobroPago(usuario, "PAGO", tercero, documento, fecha, importe, cuentaCaja, aplicaciones);
     }
 
     private long registrarCobroPago(Usuario usuario, String tipo, String terceroCodigo, String documento,
-                                    LocalDate fecha, BigDecimal importe, String cuentaCaja,
-                                    List<Aplicacion> aplicaciones) {
+            LocalDate fecha, BigDecimal importe, String cuentaCaja,
+            List<Aplicacion> aplicaciones) {
         periodos.exigirAbierto(fecha, "registrar el cobro o pago");
         if (importe == null || importe.signum() <= 0) {
             throw new ReglaNegocioException("El importe del cobro o pago debe ser mayor que cero");
@@ -227,7 +237,7 @@ public final class CobrosService {
                 ("COBRO".equals(tipo) ? "Cobro a " : "Pago a ") + tercero.nombre(),
                 "COBRO".equals(tipo) ? "INGRESO" : "EGRESO", importe, c.id());
         long id = db.insertar("INSERT INTO cobro_pago (tipo, tercero, documento, fecha, importe, moneda, "
-                        + "comprobante_id) VALUES (?,?,?,?,?,?,?)",
+                + "comprobante_id) VALUES (?,?,?,?,?,?,?)",
                 tipo, terceroCodigo, documento, fecha, Dinero.de(importe), "CUP", c.id());
         for (Aplicacion a : aplicar) {
             db.ejecutar("INSERT INTO aplicacion (cobro_pago_id, documento_id, importe) VALUES (?,?,?)",
@@ -320,7 +330,7 @@ public final class CobrosService {
         List<Edad> edades = analisisEdades(tipoDocumento, corte);
         Reporte r = new Reporte(reportes.entidad(), "Analisis por edades",
                 (("CXC".equals(tipoDocumento)) ? "Cuentas por cobrar" : "Cuentas por pagar")
-                        + " al " + corte,
+                + " al " + corte,
                 new String[]{"TERCERO", "NOMBRE", "DOCUMENTO", "FECHA", "VENCE", "PENDIENTE", "DIAS", "RANGO"},
                 new int[]{9, 26, 12, 10, 10, 13, 7, 8},
                 new boolean[]{false, false, false, false, false, true, true, false});
@@ -353,9 +363,9 @@ public final class CobrosService {
                 new int[]{14, 12, 10, 16, 10},
                 new boolean[]{false, false, false, true, false});
         for (Object[] fila : db.lista("SELECT c.documento, c.tercero, c.fecha, c.importe, c.comprobante_id "
-                        + "FROM cobro_pago c WHERE c.tipo = ? AND c.fecha BETWEEN ? AND ? ORDER BY c.fecha, c.id",
+                + "FROM cobro_pago c WHERE c.tipo = ? AND c.fecha BETWEEN ? AND ? ORDER BY c.fecha, c.id",
                 rs -> new Object[]{rs.getString(1), rs.getString(2), rs.getDate(3).toLocalDate(),
-                        rs.getBigDecimal(4), rs.getObject(5)}, tipo, desde, hasta)) {
+                    rs.getBigDecimal(4), rs.getObject(5)}, tipo, desde, hasta)) {
             r.fila(fila[0], fila[1], fila[2], fila[3], fila[4]);
         }
         return r;

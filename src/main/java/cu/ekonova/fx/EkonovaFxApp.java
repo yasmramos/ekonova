@@ -11,7 +11,9 @@ import javafx.scene.Scene;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
-/** Punto de entrada de la interfaz de escritorio JavaFX. */
+/**
+ * Punto de entrada de la interfaz de escritorio JavaFX.
+ */
 public final class EkonovaFxApp extends Application {
 
     private static FxContext contexto;

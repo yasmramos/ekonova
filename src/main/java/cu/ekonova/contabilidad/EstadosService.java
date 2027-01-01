@@ -12,7 +12,9 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Emision de los estados financieros y registro de los modelos emitidos. */
+/**
+ * Emision de los estados financieros y registro de los modelos emitidos.
+ */
 public final class EstadosService {
 
     private final Db db;
@@ -29,10 +31,13 @@ public final class EstadosService {
 
     public String emitir(Usuario usuario, int ejercicio, int mes, String modelo) {
         Reporte reporte = switch (modelo.toUpperCase()) {
-            case "BALANCE GENERAL" -> reportes.balanceGeneral(ejercicio, mes);
-            case "ESTADO DE RESULTADOS" -> reportes.estadoResultados(ejercicio, mes);
-            default -> throw new ReglaNegocioException("Modelo no valido: " + modelo
-                    + ". Use BALANCE GENERAL o ESTADO DE RESULTADOS");
+            case "BALANCE GENERAL" ->
+                reportes.balanceGeneral(ejercicio, mes);
+            case "ESTADO DE RESULTADOS" ->
+                reportes.estadoResultados(ejercicio, mes);
+            default ->
+                throw new ReglaNegocioException("Modelo no valido: " + modelo
+                        + ". Use BALANCE GENERAL o ESTADO DE RESULTADOS");
         };
         Path archivo = reporte.guardar(config.rutaReportes());
         db.ejecutar("INSERT INTO estado_emitido (ejercicio, modelo, fecha, ruta) VALUES (?,?,?,?)",

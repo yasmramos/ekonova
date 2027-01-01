@@ -13,12 +13,15 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Cierres mensual y anual, y cierre contable de las cuentas nominales. */
+/**
+ * Cierres mensual y anual, y cierre contable de las cuentas nominales.
+ */
 public final class CierreService {
 
     public record EstadoCierre(int ejercicio, int mes, int comprobantesSinPostear,
-                               List<String> modulosPendientes, boolean cuadrado,
-                               boolean nominalesCerradas, boolean estadosEmitidos) {
+            List<String> modulosPendientes, boolean cuadrado,
+            boolean nominalesCerradas, boolean estadosEmitidos) {
+
     }
 
     private final Db db;
@@ -28,7 +31,7 @@ public final class CierreService {
     private final RespaldoService respaldos;
 
     public CierreService(Db db, Auditoria auditoria, PeriodoService periodos,
-                         ComprobanteService comprobantes, RespaldoService respaldos) {
+            ComprobanteService comprobantes, RespaldoService respaldos) {
         this.db = db;
         this.auditoria = auditoria;
         this.periodos = periodos;
@@ -43,7 +46,7 @@ public final class CierreService {
         boolean estados = db.existe("SELECT COUNT(*) FROM estado_emitido WHERE ejercicio = ? "
                 + "AND modelo IN ('BALANCE GENERAL','ESTADO DE RESULTADOS')", ejercicio)
                 && db.entero("SELECT COUNT(DISTINCT modelo) FROM estado_emitido WHERE ejercicio = ? "
-                + "AND modelo IN ('BALANCE GENERAL','ESTADO DE RESULTADOS')", ejercicio) == 2;
+                        + "AND modelo IN ('BALANCE GENERAL','ESTADO DE RESULTADOS')", ejercicio) == 2;
         return new EstadoCierre(ejercicio, mes, sinPostear, pendientes, sinPostear == 0 && pendientes.isEmpty(),
                 nominal.signum() == 0, estados);
     }
@@ -78,17 +81,20 @@ public final class CierreService {
                 "Cierre mensual del periodo " + periodo.descripcion() + " con salva previa");
     }
 
-    /** Cierra las cuentas nominales (ingresos y gastos) contra el resultado del ejercicio. */
+    /**
+     * Cierra las cuentas nominales (ingresos y gastos) contra el resultado del
+     * ejercicio.
+     */
     public Comprobante cerrarCuentasNominales(Usuario usuario, int ejercicio) {
         Periodo diciembre = periodos.obtener(ejercicio, 12);
         if (diciembre.abierto()) {
             throw new ReglaNegocioException("Primero debe cerrar el mes de diciembre del ejercicio " + ejercicio);
         }
         List<Object[]> saldos = db.lista("SELECT p.cuenta, SUM(p.debe_cup - p.haber_cup) AS saldo, cu.nombre "
-                        + "FROM partida p JOIN comprobante c ON c.id = p.comprobante_id "
-                        + "JOIN cuenta cu ON cu.codigo = p.cuenta "
-                        + "WHERE c.estado = 'POSTEADO' AND c.ejercicio = ? AND cu.es_nominal = TRUE "
-                        + "GROUP BY p.cuenta, cu.nombre HAVING SUM(p.debe_cup - p.haber_cup) <> 0 ORDER BY p.cuenta",
+                + "FROM partida p JOIN comprobante c ON c.id = p.comprobante_id "
+                + "JOIN cuenta cu ON cu.codigo = p.cuenta "
+                + "WHERE c.estado = 'POSTEADO' AND c.ejercicio = ? AND cu.es_nominal = TRUE "
+                + "GROUP BY p.cuenta, cu.nombre HAVING SUM(p.debe_cup - p.haber_cup) <> 0 ORDER BY p.cuenta",
                 rs -> new Object[]{rs.getString(1), rs.getBigDecimal(2), rs.getString(3)}, ejercicio);
         if (saldos.isEmpty()) {
             throw new ReglaNegocioException("Las cuentas nominales del ejercicio " + ejercicio

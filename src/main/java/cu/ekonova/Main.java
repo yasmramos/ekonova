@@ -4,12 +4,13 @@ import cu.ekonova.cli.Cli;
 import cu.ekonova.config.Config;
 import cu.ekonova.fx.EkonovaFxApp;
 import cu.ekonova.contabilidad.Periodo;
-import cu.ekonova.reportes.Reporte;
 import cu.ekonova.web.WebServer;
 
 import java.util.Arrays;
 
-/** Punto de entrada del sistema contable Ekonova. */
+/**
+ * Punto de entrada del sistema contable Ekonova.
+ */
 public final class Main {
 
     public static void main(String[] args) {
@@ -68,25 +69,37 @@ public final class Main {
         String tipo = partes[0].toLowerCase();
         Periodo p = app.periodos.vigente();
         return switch (tipo) {
-            case "balance" -> app.reportes.balanceGeneral(p.ejercicio(), p.mes()).texto();
-            case "resultados" -> app.reportes.estadoResultados(p.ejercicio(), p.mes()).texto();
-            case "comprobacion" -> app.reportes.balanceComprobacion(p.ejercicio(), p.mes()).texto();
-            case "comprobantes" -> app.reportes.edicionComprobantes(p.ejercicio(), p.mes()).texto();
-            case "listado" -> app.reportes.listadoComprobantes(p.ejercicio(), p.mes()).texto();
-            case "mayor" -> app.reportes.consultaMayor(partes.length > 1 ? partes[1] : "101",
-                    p.ejercicio(), p.mes()).texto();
-            case "historico" -> app.reportes.ficheroHistorico("101", "999", p.ejercicio(), 1, p.mes()).texto();
-            case "inventario" -> app.inventario.reporteProductos().texto();
-            case "vacaciones" -> app.nomina.submayorVacaciones().texto();
-            case "edades" -> app.cobros.reporteEdades("CXC", java.time.LocalDate.now()).texto();
-            case "activos" -> app.activos.consecutivo().texto();
+            case "balance" ->
+                app.reportes.balanceGeneral(p.ejercicio(), p.mes()).texto();
+            case "resultados" ->
+                app.reportes.estadoResultados(p.ejercicio(), p.mes()).texto();
+            case "comprobacion" ->
+                app.reportes.balanceComprobacion(p.ejercicio(), p.mes()).texto();
+            case "comprobantes" ->
+                app.reportes.edicionComprobantes(p.ejercicio(), p.mes()).texto();
+            case "listado" ->
+                app.reportes.listadoComprobantes(p.ejercicio(), p.mes()).texto();
+            case "mayor" ->
+                app.reportes.consultaMayor(partes.length > 1 ? partes[1] : "101",
+                p.ejercicio(), p.mes()).texto();
+            case "historico" ->
+                app.reportes.ficheroHistorico("101", "999", p.ejercicio(), 1, p.mes()).texto();
+            case "inventario" ->
+                app.inventario.reporteProductos().texto();
+            case "vacaciones" ->
+                app.nomina.submayorVacaciones().texto();
+            case "edades" ->
+                app.cobros.reporteEdades("CXC", java.time.LocalDate.now()).texto();
+            case "activos" ->
+                app.activos.consecutivo().texto();
             case "auditoria" -> {
                 StringBuilder sb = new StringBuilder();
                 app.auditoria.listar(50).forEach(r -> sb.append(r.fecha()).append(" ").append(r.usuario())
                         .append(" ").append(r.proceso()).append(" ").append(r.detalle()).append('\n'));
                 yield sb.toString();
             }
-            default -> throw new IllegalArgumentException("Reporte desconocido: " + tipo);
+            default ->
+                throw new IllegalArgumentException("Reporte desconocido: " + tipo);
         };
     }
 

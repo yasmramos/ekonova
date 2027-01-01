@@ -22,30 +22,38 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Modulo de inventarios: almacenes, productos, movimientos, posteo, submayor y conteos. */
+/**
+ * Modulo de inventarios: almacenes, productos, movimientos, posteo, submayor y
+ * conteos.
+ */
 public final class InventarioService {
 
     public record Almacen(String codigo, String nombre, String estado) {
+
     }
 
     public record Producto(String codigo, String nombre, String unidad, String almacen, String cuentaInventario,
-                           BigDecimal precioUnitario, BigDecimal existencia, BigDecimal importe, String seccion,
-                           String estante, String casilla, String tipoAjuste, LocalDate fechaApertura,
-                           LocalDate fechaUltMov) {
+            BigDecimal precioUnitario, BigDecimal existencia, BigDecimal importe, String seccion,
+            String estante, String casilla, String tipoAjuste, LocalDate fechaApertura,
+            LocalDate fechaUltMov) {
+
     }
 
     public record EntradaMovimiento(String almacen, String producto, String documento, int prelacion,
-                                    BigDecimal cantidad, BigDecimal importe, BigDecimal existenciaDoc,
-                                    String centroCosto, String contrapartida) {
+            BigDecimal cantidad, BigDecimal importe, BigDecimal existenciaDoc,
+            String centroCosto, String contrapartida) {
+
     }
 
     public record Lote(long id, LocalDate fecha, String tipo, boolean posteado, Long comprobanteId) {
+
     }
 
     public record Movimiento(long id, long lote, String tipo, String almacen, String producto, LocalDate fecha,
-                             String documento, int prelacion, BigDecimal cantidad, BigDecimal importe,
-                             BigDecimal existenciaDoc, BigDecimal existenciaResultante, BigDecimal diferencia,
-                             String centroCosto, String contrapartida, boolean posteado, Long comprobanteId) {
+            String documento, int prelacion, BigDecimal cantidad, BigDecimal importe,
+            BigDecimal existenciaDoc, BigDecimal existenciaResultante, BigDecimal diferencia,
+            String centroCosto, String contrapartida, boolean posteado, Long comprobanteId) {
+
     }
 
     private final Db db;
@@ -56,7 +64,7 @@ public final class InventarioService {
     private final ReporteService reportes;
 
     public InventarioService(Db db, Auditoria auditoria, ComprobanteService comprobantes, PeriodoService periodos,
-                             CuentaService cuentas, ReporteService reportes) {
+            CuentaService cuentas, ReporteService reportes) {
         this.db = db;
         this.auditoria = auditoria;
         this.comprobantes = comprobantes;
@@ -104,7 +112,7 @@ public final class InventarioService {
     }
 
     public void crearProducto(Usuario usuario, String codigo, String nombre, String unidad, String almacen,
-                              String cuentaInventario) {
+            String cuentaInventario) {
         if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()) {
             throw new ReglaNegocioException("Debe indicar codigo y nombre del producto");
         }
@@ -119,7 +127,7 @@ public final class InventarioService {
             throw new ReglaNegocioException("Ya existe el producto " + codigo);
         }
         db.ejecutar("INSERT INTO producto (codigo, nombre, unidad, almacen, cuenta_inventario, precio_unitario, "
-                        + "existencia, importe, fecha_apertura) VALUES (?,?,?,?,?,0,0,0,NULL)",
+                + "existencia, importe, fecha_apertura) VALUES (?,?,?,?,?,0,0,0,NULL)",
                 codigo, nombre, unidad, almacen, cuentaInventario);
         auditoria.registrar(usuario, "INVENTARIO.PRODUCTO", "producto", codigo,
                 "Producto creado: " + nombre + " en almacen " + almacen);
@@ -138,7 +146,7 @@ public final class InventarioService {
         BigDecimal precio = cantidad.signum() == 0 ? BigDecimal.ZERO
                 : importe.divide(cantidad, 4, RoundingMode.HALF_UP);
         db.ejecutar("UPDATE producto SET existencia = ?, importe = ?, precio_unitario = ?, fecha_apertura = ? "
-                        + "WHERE codigo = ?",
+                + "WHERE codigo = ?",
                 cantidad, Dinero.de(importe), precio, LocalDate.now(), codigo);
         auditoria.registrar(usuario, "INVENTARIO.APERTURA", "producto", codigo,
                 "Apertura: " + cantidad + " " + p.unidad() + " por " + Dinero.formato(importe) + " CUP");
@@ -196,9 +204,9 @@ public final class InventarioService {
             BigDecimal existenciaDoc = e.existenciaDoc() == null ? existenciaResultante : e.existenciaDoc();
             BigDecimal diferencia = existenciaResultante.subtract(existenciaDoc);
             db.ejecutar("INSERT INTO movimiento_inventario (lote, tipo, almacen, producto, fecha, documento, "
-                            + "prelacion, cantidad, importe, existencia_doc, existencia_resultante, diferencia, "
-                            + "centro_costo, cuenta_contrapartida, posteado) "
-                            + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,FALSE)",
+                    + "prelacion, cantidad, importe, existencia_doc, existencia_resultante, diferencia, "
+                    + "centro_costo, cuenta_contrapartida, posteado) "
+                    + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,FALSE)",
                     lote, tipoNormalizado, e.almacen(), e.producto(), fecha, e.documento(), prelacion++,
                     e.cantidad(), importe, existenciaDoc, existenciaResultante, diferencia,
                     e.centroCosto(), e.contrapartida());
@@ -227,7 +235,7 @@ public final class InventarioService {
         Reporte r = new Reporte(reportes.entidad(), "Diferencias de inventario",
                 "Lote " + loteId + " del " + lote.fecha(),
                 new String[]{"PRODUCTO", "ALMACEN", "DOCUMENTO", "CANTIDAD", "EXIST. DOC.", "EXIST. SUBM.",
-                        "DIFERENCIA"},
+                    "DIFERENCIA"},
                 new int[]{12, 10, 12, 12, 12, 12, 12},
                 new boolean[]{false, false, false, true, true, true, true});
         for (Movimiento m : movimientosLote(loteId)) {
@@ -275,7 +283,7 @@ public final class InventarioService {
                 BigDecimal nuevoPrecio = nuevaExistencia.signum() == 0 ? p.precioUnitario()
                         : nuevoImporte.divide(nuevaExistencia, 4, RoundingMode.HALF_UP);
                 db.ejecutar("UPDATE producto SET existencia = ?, importe = ?, precio_unitario = ?, fecha_ult_mov = ? "
-                                + "WHERE codigo = ?",
+                        + "WHERE codigo = ?",
                         nuevaExistencia, Dinero.de(nuevoImporte), nuevoPrecio, m.fecha(), p.codigo());
                 db.ejecutar("UPDATE movimiento_inventario SET importe = ?, existencia_resultante = ?, posteado = TRUE "
                         + "WHERE id = ?", Dinero.de(costo), nuevaExistencia, m.id());
@@ -289,15 +297,15 @@ public final class InventarioService {
             if (total.signum() > 0 && !contrapartidas.isEmpty()) {
                 List<Partida> partidas = new ArrayList<>();
                 if ("ENTRADA".equals(lote.tipo())) {
-                    cuentasInventario.forEach((cuenta, importe) ->
-                            partidas.add(Partida.de(cuenta, "Entrada de inventario", importe, BigDecimal.ZERO)));
-                    contrapartidas.forEach((cuenta, importe) ->
-                            partidas.add(Partida.de(cuenta, "Entrada de inventario", BigDecimal.ZERO, importe)));
+                    cuentasInventario.forEach((cuenta, importe)
+                            -> partidas.add(Partida.de(cuenta, "Entrada de inventario", importe, BigDecimal.ZERO)));
+                    contrapartidas.forEach((cuenta, importe)
+                            -> partidas.add(Partida.de(cuenta, "Entrada de inventario", BigDecimal.ZERO, importe)));
                 } else if ("SALIDA".equals(lote.tipo())) {
-                    contrapartidas.forEach((cuenta, importe) ->
-                            partidas.add(Partida.de(cuenta, "Salida de inventario", importe, BigDecimal.ZERO)));
-                    cuentasInventario.forEach((cuenta, importe) ->
-                            partidas.add(Partida.de(cuenta, "Salida de inventario", BigDecimal.ZERO, importe)));
+                    contrapartidas.forEach((cuenta, importe)
+                            -> partidas.add(Partida.de(cuenta, "Salida de inventario", importe, BigDecimal.ZERO)));
+                    cuentasInventario.forEach((cuenta, importe)
+                            -> partidas.add(Partida.de(cuenta, "Salida de inventario", BigDecimal.ZERO, importe)));
                 } else {
                     cuentasInventario.forEach((cuenta, importe) -> {
                         partidas.add(Partida.de(cuenta, "Transferencia de inventario", importe, BigDecimal.ZERO));
@@ -316,14 +324,14 @@ public final class InventarioService {
                     comprobante == null ? null : comprobante.id(), loteId);
             auditoria.registrar(usuario, "INVENTARIO.POSTEAR", "lote", loteId,
                     "Lote posteado por " + Dinero.formato(total) + " CUP"
-                            + (comprobante == null ? " (sin asiento contable)" : "; comprobante "
+                    + (comprobante == null ? " (sin asiento contable)" : "; comprobante "
                             + comprobante.numeroTexto()));
             return comprobante;
         });
     }
 
     public long transferir(Usuario usuario, String producto, String almacenDestino, BigDecimal cantidad,
-                           String documento, LocalDate fecha) {
+            String documento, LocalDate fecha) {
         Producto p = producto(producto);
         long lote = capturarLote(usuario, "TRANSFERENCIA", fecha, List.of(
                 new EntradaMovimiento(p.almacen(), producto, documento, 1, cantidad, null, null, null,
@@ -354,7 +362,7 @@ public final class InventarioService {
         for (Producto p : productos()) {
             String clave = p.cuentaInventario() + "|" + p.almacen();
             Object[] fila = resumen.computeIfAbsent(clave, k -> new Object[]{p.cuentaInventario(), p.almacen(),
-                    BigDecimal.ZERO, BigDecimal.ZERO});
+                BigDecimal.ZERO, BigDecimal.ZERO});
             fila[2] = ((BigDecimal) fila[2]).add(BigDecimal.ONE);
             fila[3] = ((BigDecimal) fila[3]).add(p.importe());
         }
@@ -371,9 +379,9 @@ public final class InventarioService {
                 new int[]{10, 12, 10, 14, 12, 14, 9},
                 new boolean[]{false, false, false, false, true, true, false});
         for (Movimiento m : db.lista("SELECT id, lote, tipo, almacen, producto, fecha, documento, prelacion, "
-                        + "cantidad, importe, existencia_doc, existencia_resultante, diferencia, centro_costo, "
-                        + "cuenta_contrapartida, posteado, comprobante_id FROM movimiento_inventario "
-                        + "WHERE producto = ? ORDER BY fecha, lote, prelacion",
+                + "cantidad, importe, existencia_doc, existencia_resultante, diferencia, centro_costo, "
+                + "cuenta_contrapartida, posteado, comprobante_id FROM movimiento_inventario "
+                + "WHERE producto = ? ORDER BY fecha, lote, prelacion",
                 InventarioService::mapearMovimiento, producto)) {
             r.fila(m.fecha(), m.tipo(), m.almacen(), m.documento(), m.cantidad(), m.importe(),
                     m.posteado() ? "SI" : "NO");
@@ -384,9 +392,9 @@ public final class InventarioService {
     public Reporte submayor(String producto) {
         Producto p = producto(producto);
         List<Movimiento> movimientos = db.lista("SELECT id, lote, tipo, almacen, producto, fecha, documento, "
-                        + "prelacion, cantidad, importe, existencia_doc, existencia_resultante, diferencia, "
-                        + "centro_costo, cuenta_contrapartida, posteado, comprobante_id FROM movimiento_inventario "
-                        + "WHERE producto = ? AND posteado = TRUE ORDER BY fecha, lote, prelacion",
+                + "prelacion, cantidad, importe, existencia_doc, existencia_resultante, diferencia, "
+                + "centro_costo, cuenta_contrapartida, posteado, comprobante_id FROM movimiento_inventario "
+                + "WHERE producto = ? AND posteado = TRUE ORDER BY fecha, lote, prelacion",
                 InventarioService::mapearMovimiento, producto);
         BigDecimal saldoCantidad = p.existencia();
         BigDecimal saldoImporte = p.importe();

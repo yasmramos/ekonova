@@ -13,7 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Captacion, correccion, posteo y consulta de comprobantes de operaciones. */
+/**
+ * Captacion, correccion, posteo y consulta de comprobantes de operaciones.
+ */
 public final class ComprobanteService {
 
     public static final Set<String> TIPOS = Set.of("OPERACION", "APERTURA", "CIERRE", "DEPRECIACION",
@@ -32,18 +34,21 @@ public final class ComprobanteService {
     }
 
     public Comprobante crear(Usuario usuario, LocalDate fecha, String tipo, String documento,
-                             String descripcion, String moneda, List<Partida> partidas) {
+            String descripcion, String moneda, List<Partida> partidas) {
         return crearInterno(usuario, fecha, tipo, documento, descripcion, moneda, partidas, false);
     }
 
-    /** Comprobantes generados por procesos del sistema (apertura, cierre, depreciacion, nomina). */
+    /**
+     * Comprobantes generados por procesos del sistema (apertura, cierre,
+     * depreciacion, nomina).
+     */
     public Comprobante crearSistema(Usuario usuario, LocalDate fecha, String tipo, String documento,
-                                    String descripcion, String moneda, List<Partida> partidas) {
+            String descripcion, String moneda, List<Partida> partidas) {
         return crearInterno(usuario, fecha, tipo, documento, descripcion, moneda, partidas, true);
     }
 
     private Comprobante crearInterno(Usuario usuario, LocalDate fecha, String tipo, String documento,
-                                     String descripcion, String moneda, List<Partida> partidas, boolean sistema) {
+            String descripcion, String moneda, List<Partida> partidas, boolean sistema) {
         exigirEscritura(usuario);
         if (fecha == null) {
             throw new ReglaNegocioException("La fecha del comprobante es obligatoria");
@@ -75,8 +80,8 @@ public final class ComprobanteService {
         String estado = Dinero.iguales(totalDebe, totalHaber) ? Comprobante.CUADRADO : Comprobante.DESCUADRADO;
 
         long id = db.insertar("INSERT INTO comprobante (numero, fecha, tipo, documento, descripcion, moneda, tasa, "
-                        + "estado, total_debe, total_haber, ejercicio, mes, origen, creado_por, creado_en) "
-                        + "VALUES (NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                + "estado, total_debe, total_haber, ejercicio, mes, origen, creado_por, creado_en) "
+                + "VALUES (NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 fecha, tipoNormalizado, documentoPrimario,
                 descripcion == null ? "" : descripcion.trim(), moneda.toUpperCase(), tasa, estado,
                 Dinero.de(totalDebe), Dinero.de(totalHaber), fecha.getYear(), fecha.getMonthValue(),
@@ -85,12 +90,12 @@ public final class ComprobanteService {
         Comprobante creado = obtener(id);
         auditoria.registrar(usuario, "COMPROBANTE.CREAR", "comprobante", id,
                 "Comprobante " + creado.tipo() + " doc. " + documentoPrimario + " por "
-                        + Dinero.formato(totalDebe) + " CUP (" + estado + ")");
+                + Dinero.formato(totalDebe) + " CUP (" + estado + ")");
         return creado;
     }
 
     public Comprobante actualizar(Usuario usuario, long id, LocalDate fecha, String tipo, String documento,
-                                  String descripcion, String moneda, List<Partida> partidas) {
+            String descripcion, String moneda, List<Partida> partidas) {
         exigirEscritura(usuario);
         Comprobante actual = obtener(id);
         if (actual.posteado()) {
@@ -114,7 +119,7 @@ public final class ComprobanteService {
         BigDecimal totalHaber = normalizadas.stream().map(Partida::haberCup).reduce(BigDecimal.ZERO, BigDecimal::add);
         String estado = Dinero.iguales(totalDebe, totalHaber) ? Comprobante.CUADRADO : Comprobante.DESCUADRADO;
         db.ejecutar("UPDATE comprobante SET fecha=?, tipo=?, documento=?, descripcion=?, moneda=?, tasa=?, "
-                        + "estado=?, total_debe=?, total_haber=?, ejercicio=?, mes=? WHERE id=?",
+                + "estado=?, total_debe=?, total_haber=?, ejercicio=?, mes=? WHERE id=?",
                 fecha, tipoNormalizado, documentoPrimario, descripcion == null ? "" : descripcion.trim(),
                 moneda.toUpperCase(), tasa, estado, Dinero.de(totalDebe), Dinero.de(totalHaber),
                 fecha.getYear(), fecha.getMonthValue(), id);
@@ -176,8 +181,8 @@ public final class ComprobanteService {
 
     public Comprobante obtener(long id) {
         Comprobante cabecera = db.uno("SELECT id, numero, fecha, tipo, documento, descripcion, moneda, tasa, estado, "
-                        + "total_debe, total_haber, ejercicio, mes, origen, creado_por, creado_en, posteado_por, "
-                        + "posteado_en FROM comprobante WHERE id = ?", ComprobanteService::mapear, id)
+                + "total_debe, total_haber, ejercicio, mes, origen, creado_por, creado_en, posteado_por, "
+                + "posteado_en FROM comprobante WHERE id = ?", ComprobanteService::mapear, id)
                 .orElseThrow(() -> new ReglaNegocioException("El comprobante " + id + " no existe"));
         return conPartidas(cabecera);
     }
@@ -222,7 +227,7 @@ public final class ComprobanteService {
             throw new ReglaNegocioException("Debe indicar la moneda del comprobante");
         }
         return db.uno("SELECT tasa_cup FROM moneda WHERE codigo = ?", rs -> rs.getBigDecimal(1),
-                        moneda.trim().toUpperCase())
+                moneda.trim().toUpperCase())
                 .orElseThrow(() -> new ReglaNegocioException("La moneda " + moneda + " no esta registrada"));
     }
 
@@ -273,7 +278,7 @@ public final class ComprobanteService {
     private void insertarPartidas(long comprobanteId, List<Partida> partidas) {
         for (Partida p : partidas) {
             db.ejecutar("INSERT INTO partida (comprobante_id, linea, cuenta, descripcion, debe, haber, debe_cup, "
-                            + "haber_cup, centro_costo) VALUES (?,?,?,?,?,?,?,?,?)",
+                    + "haber_cup, centro_costo) VALUES (?,?,?,?,?,?,?,?,?)",
                     comprobanteId, p.linea(), p.cuenta(), p.descripcion(), p.debe(), p.haber(),
                     p.debeCup(), p.haberCup(), p.centroCosto());
         }
@@ -282,20 +287,23 @@ public final class ComprobanteService {
     private Comprobante conPartidas(Comprobante c) {
         List<Partida> partidas = db.lista("SELECT linea, cuenta, descripcion, debe, haber, debe_cup, haber_cup, "
                 + "centro_costo FROM partida WHERE comprobante_id = ? ORDER BY linea", rs -> new Partida(
-                rs.getInt("linea"),
-                rs.getString("cuenta"),
-                rs.getString("descripcion"),
-                rs.getBigDecimal("debe"),
-                rs.getBigDecimal("haber"),
-                rs.getBigDecimal("debe_cup"),
-                rs.getBigDecimal("haber_cup"),
-                rs.getString("centro_costo")), c.id());
+                        rs.getInt("linea"),
+                        rs.getString("cuenta"),
+                        rs.getString("descripcion"),
+                        rs.getBigDecimal("debe"),
+                        rs.getBigDecimal("haber"),
+                        rs.getBigDecimal("debe_cup"),
+                        rs.getBigDecimal("haber_cup"),
+                        rs.getString("centro_costo")), c.id());
         return new Comprobante(c.id(), c.numero(), c.fecha(), c.tipo(), c.documento(), c.descripcion(),
                 c.moneda(), c.tasa(), c.estado(), c.totalDebe(), c.totalHaber(), c.ejercicio(), c.mes(),
                 c.origen(), c.creadoPor(), c.creadoEn(), c.posteadoPor(), c.posteadoEn(), partidas);
     }
 
-    /** Registro impreso o visual que se emite antes del posteo (requisito del modulo de Contabilidad). */
+    /**
+     * Registro impreso o visual que se emite antes del posteo (requisito del
+     * modulo de Contabilidad).
+     */
     public String registroVisual(Comprobante c) {
         StringBuilder sb = new StringBuilder();
         sb.append("COMPROBANTE ").append(c.numeroTexto()).append("  FECHA: ").append(c.fecha())

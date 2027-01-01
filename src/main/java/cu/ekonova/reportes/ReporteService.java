@@ -19,7 +19,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Construccion de los reportes basicos exigidos al modulo de Contabilidad. */
+/**
+ * Construccion de los reportes basicos exigidos al modulo de Contabilidad.
+ */
 public final class ReporteService {
 
     private final Db db;
@@ -44,19 +46,32 @@ public final class ReporteService {
 
     public static String mesNombre(int mes) {
         return switch (mes) {
-            case 1 -> "Enero";
-            case 2 -> "Febrero";
-            case 3 -> "Marzo";
-            case 4 -> "Abril";
-            case 5 -> "Mayo";
-            case 6 -> "Junio";
-            case 7 -> "Julio";
-            case 8 -> "Agosto";
-            case 9 -> "Septiembre";
-            case 10 -> "Octubre";
-            case 11 -> "Noviembre";
-            case 12 -> "Diciembre";
-            default -> "Mes " + mes;
+            case 1 ->
+                "Enero";
+            case 2 ->
+                "Febrero";
+            case 3 ->
+                "Marzo";
+            case 4 ->
+                "Abril";
+            case 5 ->
+                "Mayo";
+            case 6 ->
+                "Junio";
+            case 7 ->
+                "Julio";
+            case 8 ->
+                "Agosto";
+            case 9 ->
+                "Septiembre";
+            case 10 ->
+                "Octubre";
+            case 11 ->
+                "Noviembre";
+            case 12 ->
+                "Diciembre";
+            default ->
+                "Mes " + mes;
         };
     }
 
@@ -116,7 +131,7 @@ public final class ReporteService {
     public Reporte ficheroHistorico(String desde, String hasta, int ejercicio, int mesDesde, int mesHasta) {
         Reporte r = new Reporte(entidad(), "Fichero historico de operaciones",
                 "Cuentas " + desde + " a " + hasta + " | " + mesNombre(mesDesde) + " a "
-                        + mesNombre(mesHasta) + " de " + ejercicio,
+                + mesNombre(mesHasta) + " de " + ejercicio,
                 new String[]{"CUENTA", "COMP.", "FECHA", "ORIGEN", "DETALLE", "DEBE", "HABER", "SALDO"},
                 new int[]{8, 7, 10, 10, 28, 12, 12, 12},
                 new boolean[]{false, false, false, false, false, true, true, true});

@@ -7,10 +7,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import cu.ekonova.Aplicacion;
-import cu.ekonova.activos.ActivosService;
-import cu.ekonova.auditoria.Auditoria;
-import cu.ekonova.auditoria.RespaldoService;
-import cu.ekonova.caja.CajaService;
 import cu.ekonova.cobros.CobrosService;
 import cu.ekonova.contabilidad.Comprobante;
 import cu.ekonova.contabilidad.Partida;
@@ -29,7 +25,6 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -41,10 +36,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 
-/** Servidor HTTP con API JSON y la interfaz web del sistema. */
+/**
+ * Servidor HTTP con API JSON y la interfaz web del sistema.
+ */
 public final class WebServer {
 
     private record Sesion(Usuario usuario, long expira) {
+
     }
 
     private static final class NoAutorizado extends RuntimeException {
@@ -315,13 +313,20 @@ public final class WebServer {
             int ejercicio = b.path("ejercicio").asInt();
             int mes = b.path("mes").asInt();
             switch (modulo) {
-                case "CAJA" -> app.caja.cerrarModulo(usuario, ejercicio, mes);
-                case "INVENTARIO" -> app.inventario.cerrarModulo(usuario, ejercicio, mes);
-                case "COBROS" -> app.cobros.cerrarModulo(usuario, ejercicio, mes);
-                case "FACTURACION" -> app.facturacion.cerrarModulo(usuario, ejercicio, mes);
-                case "ACTIVOS" -> app.activos.cerrarModulo(usuario, ejercicio, mes);
-                case "NOMINAS" -> app.nomina.cerrarModulo(usuario, ejercicio, mes);
-                default -> throw new ReglaNegocioException("Modulo desconocido: " + modulo);
+                case "CAJA" ->
+                    app.caja.cerrarModulo(usuario, ejercicio, mes);
+                case "INVENTARIO" ->
+                    app.inventario.cerrarModulo(usuario, ejercicio, mes);
+                case "COBROS" ->
+                    app.cobros.cerrarModulo(usuario, ejercicio, mes);
+                case "FACTURACION" ->
+                    app.facturacion.cerrarModulo(usuario, ejercicio, mes);
+                case "ACTIVOS" ->
+                    app.activos.cerrarModulo(usuario, ejercicio, mes);
+                case "NOMINAS" ->
+                    app.nomina.cerrarModulo(usuario, ejercicio, mes);
+                default ->
+                    throw new ReglaNegocioException("Modulo desconocido: " + modulo);
             }
             responder(ex, 200, Map.of("mensaje", "Modulo " + modulo + " cerrado"));
             return true;
@@ -399,13 +404,14 @@ public final class WebServer {
         if ((v = vars("GET", "/api/ayuda/{proceso}", metodo, ruta)) != null) {
             String proceso = v.get("proceso");
             responder(ex, 200, app.db.uno("SELECT proceso, titulo, contenido FROM ayuda WHERE proceso = ?",
-                            rs -> Map.of("proceso", rs.getString(1), "titulo", rs.getString(2),
-                                    "contenido", rs.getString(3)), proceso)
+                    rs -> Map.of("proceso", rs.getString(1), "titulo", rs.getString(2),
+                            "contenido", rs.getString(3)), proceso)
                     .orElseThrow(() -> new ReglaNegocioException("No existe ayuda para " + proceso)));
             return true;
         }
         return false;
     }
+
     private boolean modulos(HttpExchange ex, String metodo, String ruta, Usuario usuario) throws IOException {
         Map<String, String> v;
         if ((v = vars("GET", "/api/caja/cuentas", metodo, ruta)) != null) {
@@ -730,6 +736,7 @@ public final class WebServer {
         return app.cobros.pagar(usuario, texto(b, "tercero"), texto(b, "documento"), fecha(b, "fecha"),
                 decimal(b, "importe"), texto(b, "cuentaCaja"), aplicaciones);
     }
+
     private boolean reportes(HttpExchange ex, String metodo, String ruta, Usuario usuario) throws IOException {
         Map<String, String> v;
         if ((v = vars("GET", "/api/reportes/{tipo}", metodo, ruta)) != null) {
@@ -758,57 +765,94 @@ public final class WebServer {
         LocalDate desde = qFecha(ex, "desde") == null ? LocalDate.of(ejercicio, 1, 1) : qFecha(ex, "desde");
         LocalDate hasta = qFecha(ex, "hasta") == null ? hoy : qFecha(ex, "hasta");
         return switch (tipo) {
-            case "balance" -> app.reportes.balanceGeneral(ejercicio, mes);
-            case "resultados" -> app.reportes.estadoResultados(ejercicio, mes);
-            case "comprobacion" -> app.reportes.balanceComprobacion(ejercicio, mes);
-            case "comprobantes" -> app.reportes.edicionComprobantes(ejercicio, mes);
-            case "listado" -> app.reportes.listadoComprobantes(ejercicio, mes);
-            case "mayor" -> app.reportes.consultaMayor(obligatorio(q(ex, "cuenta"), "cuenta"), ejercicio, mes);
-            case "historico" -> app.reportes.ficheroHistorico(
-                    q(ex, "desdeCuenta") == null ? "101" : q(ex, "desdeCuenta"),
-                    q(ex, "hastaCuenta") == null ? "999" : q(ex, "hastaCuenta"),
-                    ejercicio, qInt(ex, "mesDesde") == null ? 1 : qInt(ex, "mesDesde"),
-                    qInt(ex, "mesHasta") == null ? mes : qInt(ex, "mesHasta"));
-            case "inventario-productos" -> app.inventario.reporteProductos();
-            case "inventario-saldos" -> app.inventario.reporteSaldos();
-            case "inventario-submayor" -> app.inventario.submayor(obligatorio(q(ex, "producto"), "producto"));
-            case "inventario-movimientos" -> app.inventario.reporteMovimientos(
-                    obligatorio(q(ex, "producto"), "producto"));
-            case "inventario-ociosos" -> app.inventario.reporteOciosos(
-                    qInt(ex, "dias") == null ? 90 : qInt(ex, "dias"));
-            case "inventario-lento" -> app.inventario.reporteLentoMovimiento(
-                    qInt(ex, "dias") == null ? 90 : qInt(ex, "dias"),
-                    qInt(ex, "movimientos") == null ? 2 : qInt(ex, "movimientos"));
-            case "inventario-conteo" -> app.inventario.reporteConteo(
-                    qInt(ex, "porcentaje") == null ? 100 : qInt(ex, "porcentaje"));
-            case "inventario-diferencias" -> app.inventario.diferencias(
-                    Long.parseLong(obligatorio(q(ex, "id"), "id")));
-            case "cobros-edades" -> app.cobros.reporteEdades(q(ex, "tipo") == null ? "CXC" : q(ex, "tipo"),
-                    qFecha(ex, "corte") == null ? hoy : qFecha(ex, "corte"));
-            case "cobros-submayor" -> app.cobros.submayor(obligatorio(q(ex, "tercero"), "tercero"));
-            case "cobros-operaciones" -> app.cobros.registroOperaciones(
-                    q(ex, "tipo") == null ? "COBRO" : q(ex, "tipo"), desde, hasta);
-            case "facturas" -> app.facturacion.reporteFacturas(desde, hasta, q(ex, "estado"));
-            case "facturas-canceladas" -> app.facturacion.reporteCanceladas();
-            case "plazos" -> app.facturacion.reportePlazos();
-            case "vencimientos" -> app.facturacion.reporteVencimientos(hasta);
-            case "pedidos" -> app.facturacion.reportePedidosPendientes();
-            case "activos-totalmente" -> app.activos.totalmenteDepreciados();
-            case "activos-area" -> app.activos.porArea();
-            case "activos-submayor" -> app.activos.submayor(
-                    Long.parseLong(obligatorio(q(ex, "id"), "id")));
-            case "activos-altas-bajas" -> app.activos.altasBajas(desde, hasta);
-            case "activos-traslados" -> app.activos.movimientosReporte("TRASLADO");
-            case "activos-revalorizaciones" -> app.activos.movimientosReporte("REVALORIZACION");
-            case "activos-reparaciones" -> app.activos.movimientosReporte("REPARACION");
-            case "activos-consecutivo" -> app.activos.consecutivo();
-            case "activos-saldos" -> app.activos.saldos();
-            case "nomina" -> app.nomina.reporteNomina(Long.parseLong(obligatorio(q(ex, "id"), "id")));
-            case "vacaciones" -> app.nomina.submayorVacaciones();
-            case "alerta-vacaciones" -> app.nomina.alerta20Dias();
-            case "flujo-caja" -> app.caja.flujoCaja(desde, hasta);
-            case "conciliacion" -> app.caja.reporteConciliacion(
-                    Long.parseLong(obligatorio(q(ex, "id"), "id")));
+            case "balance" ->
+                app.reportes.balanceGeneral(ejercicio, mes);
+            case "resultados" ->
+                app.reportes.estadoResultados(ejercicio, mes);
+            case "comprobacion" ->
+                app.reportes.balanceComprobacion(ejercicio, mes);
+            case "comprobantes" ->
+                app.reportes.edicionComprobantes(ejercicio, mes);
+            case "listado" ->
+                app.reportes.listadoComprobantes(ejercicio, mes);
+            case "mayor" ->
+                app.reportes.consultaMayor(obligatorio(q(ex, "cuenta"), "cuenta"), ejercicio, mes);
+            case "historico" ->
+                app.reportes.ficheroHistorico(
+                q(ex, "desdeCuenta") == null ? "101" : q(ex, "desdeCuenta"),
+                q(ex, "hastaCuenta") == null ? "999" : q(ex, "hastaCuenta"),
+                ejercicio, qInt(ex, "mesDesde") == null ? 1 : qInt(ex, "mesDesde"),
+                qInt(ex, "mesHasta") == null ? mes : qInt(ex, "mesHasta"));
+            case "inventario-productos" ->
+                app.inventario.reporteProductos();
+            case "inventario-saldos" ->
+                app.inventario.reporteSaldos();
+            case "inventario-submayor" ->
+                app.inventario.submayor(obligatorio(q(ex, "producto"), "producto"));
+            case "inventario-movimientos" ->
+                app.inventario.reporteMovimientos(
+                obligatorio(q(ex, "producto"), "producto"));
+            case "inventario-ociosos" ->
+                app.inventario.reporteOciosos(
+                qInt(ex, "dias") == null ? 90 : qInt(ex, "dias"));
+            case "inventario-lento" ->
+                app.inventario.reporteLentoMovimiento(
+                qInt(ex, "dias") == null ? 90 : qInt(ex, "dias"),
+                qInt(ex, "movimientos") == null ? 2 : qInt(ex, "movimientos"));
+            case "inventario-conteo" ->
+                app.inventario.reporteConteo(
+                qInt(ex, "porcentaje") == null ? 100 : qInt(ex, "porcentaje"));
+            case "inventario-diferencias" ->
+                app.inventario.diferencias(
+                Long.parseLong(obligatorio(q(ex, "id"), "id")));
+            case "cobros-edades" ->
+                app.cobros.reporteEdades(q(ex, "tipo") == null ? "CXC" : q(ex, "tipo"),
+                qFecha(ex, "corte") == null ? hoy : qFecha(ex, "corte"));
+            case "cobros-submayor" ->
+                app.cobros.submayor(obligatorio(q(ex, "tercero"), "tercero"));
+            case "cobros-operaciones" ->
+                app.cobros.registroOperaciones(
+                q(ex, "tipo") == null ? "COBRO" : q(ex, "tipo"), desde, hasta);
+            case "facturas" ->
+                app.facturacion.reporteFacturas(desde, hasta, q(ex, "estado"));
+            case "facturas-canceladas" ->
+                app.facturacion.reporteCanceladas();
+            case "plazos" ->
+                app.facturacion.reportePlazos();
+            case "vencimientos" ->
+                app.facturacion.reporteVencimientos(hasta);
+            case "pedidos" ->
+                app.facturacion.reportePedidosPendientes();
+            case "activos-totalmente" ->
+                app.activos.totalmenteDepreciados();
+            case "activos-area" ->
+                app.activos.porArea();
+            case "activos-submayor" ->
+                app.activos.submayor(
+                Long.parseLong(obligatorio(q(ex, "id"), "id")));
+            case "activos-altas-bajas" ->
+                app.activos.altasBajas(desde, hasta);
+            case "activos-traslados" ->
+                app.activos.movimientosReporte("TRASLADO");
+            case "activos-revalorizaciones" ->
+                app.activos.movimientosReporte("REVALORIZACION");
+            case "activos-reparaciones" ->
+                app.activos.movimientosReporte("REPARACION");
+            case "activos-consecutivo" ->
+                app.activos.consecutivo();
+            case "activos-saldos" ->
+                app.activos.saldos();
+            case "nomina" ->
+                app.nomina.reporteNomina(Long.parseLong(obligatorio(q(ex, "id"), "id")));
+            case "vacaciones" ->
+                app.nomina.submayorVacaciones();
+            case "alerta-vacaciones" ->
+                app.nomina.alerta20Dias();
+            case "flujo-caja" ->
+                app.caja.flujoCaja(desde, hasta);
+            case "conciliacion" ->
+                app.caja.reporteConciliacion(
+                Long.parseLong(obligatorio(q(ex, "id"), "id")));
             case "auditoria" -> {
                 Reporte r = new Reporte(app.entidad(), "Traza de auditoria", "Ultimos procesos registrados",
                         new String[]{"FECHA", "USUARIO", "PROCESO", "DETALLE"},
@@ -818,7 +862,8 @@ public final class WebServer {
                         a.proceso(), a.detalle()));
                 yield r;
             }
-            default -> throw new ReglaNegocioException("Reporte no valido: " + tipo);
+            default ->
+                throw new ReglaNegocioException("Reporte no valido: " + tipo);
         };
     }
 

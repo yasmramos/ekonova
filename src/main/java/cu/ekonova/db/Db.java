@@ -20,11 +20,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/** Acceso a datos sobre H2 con transacciones por hilo. */
+/**
+ * Acceso a datos sobre H2 con transacciones por hilo.
+ */
 public final class Db implements AutoCloseable {
 
     @FunctionalInterface
     public interface Fila<T> {
+
         T mapear(ResultSet rs) throws SQLException;
     }
 
@@ -120,7 +123,10 @@ public final class Db implements AutoCloseable {
         return entero(sql, parametros) > 0;
     }
 
-    /** Ejecuta un script SQL del classpath (schema.sql, seed.sql). */
+    /**
+     * Ejecuta un script SQL del classpath (schema.sql, seed.sql).
+     * @param recurso
+     */
     public void script(String recurso) {
         con(c -> {
             try (Reader r = new InputStreamReader(
@@ -172,6 +178,7 @@ public final class Db implements AutoCloseable {
 
     @FunctionalInterface
     private interface FilaConexion<T> {
+
         T ejecutar(Connection c) throws SQLException;
     }
 

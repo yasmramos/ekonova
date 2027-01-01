@@ -14,7 +14,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Pantalla de acceso a Ekonova. */
+/**
+ * Pantalla de acceso a Ekonova.
+ */
 public final class FxLogin extends StackPane {
 
     private final EkonovaFxApp app;
