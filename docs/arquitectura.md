@@ -5,7 +5,8 @@
 Ekonova es una aplicacion Java 25 de una sola unidad desplegable (jar). La capa
 de presentacion principal es JavaFX; la interfaz web y la CLI son alternativas
 opcionales. La logica de negocio vive en servicios por modulo y la persistencia
-usa H2 embebido en modo archivo.
+usa H2 embebido en modo archivo, con JDBC para el esquema existente y Ebean ORM
+para las entidades migradas.
 
 ```text
 JavaFX (escritorio)  /  Navegador (web opcional)  /  CLI
@@ -30,6 +31,9 @@ Aplicacion (composicion y contexto)
       |
       v
 Db (JDBC/H2) ---> schema.sql, seed.sql
+      ^
+      |
+EbeanOrm (Ebean 19, mismo pool H2) ---> UsuarioService
 ```
 
 ## 2. Capas
@@ -40,7 +44,7 @@ Db (JDBC/H2) ---> schema.sql, seed.sql
 | Composicion | `Aplicacion`, `Main`, `Demo`, `config` | Construye servicios, abre la base y carga datos iniciales. |
 | Negocio | `contabilidad`, `caja`, `inventario`, `facturacion`, `cobros`, `activos`, `nomina`, `reportes`, `auditoria` | Reglas, validaciones, calculos y transacciones. |
 | Dominio | `core` | `Dinero`, `Usuario`, `Parametros`, errores de negocio, utilidades. |
-| Persistencia | `db` | Acceso JDBC, mapeo de filas, esquema y semilla. |
+| Persistencia | `db` | Acceso JDBC, contexto Ebean, mapeo de filas, esquema y semilla. |
 
 La direccion de dependencias es hacia el dominio y la persistencia. `fx`, `web`
 y `cli` dependen de `Aplicacion`; los servicios no dependen de la interfaz.
@@ -81,6 +85,16 @@ Tablas principales:
 
 Cada partida guarda `debe`, `haber`, `debe_cup` y `haber_cup`. Los reportes y
 balances usan las columnas en CUP; el detalle conserva la moneda original.
+
+### 4.1 Persistencia con Ebean
+
+- `EbeanOrm` construye un `Database` de Ebean 19 sobre el mismo
+  `JdbcConnectionPool` de `Db`, sin abrir un segundo pool ni generar DDL.
+- Las entidades viven en `db/entity` y se mejoran en tiempo de compilacion con
+  `ebean-maven-plugin`; el jar incluye las clases ya mejoradas.
+- `UsuarioService` usa Ebean para autenticar, listar, crear usuarios y cambiar
+  claves. El resto de los servicios conserva JDBC mientras se migran por modulo.
+- `Aplicacion` expone `orm` y cierra Ebean antes de liberar el pool H2.
 
 ## 5. Invariantes contables
 
@@ -182,6 +196,8 @@ mensaje en espanol.
   multimoneda y balance.
 - `ModulosTest`: inventario, facturacion, cobros, activos, nomina y conciliacion.
 - `CierresTest`: cierre mensual y anual.
+- `UsuarioServiceTest`: creacion, autenticacion y cambio de clave con Ebean sobre
+  H2 real.
 - `FxUtilTest`: formatos de fecha e importes usados por la interfaz JavaFX.
 - `ViewModelTest`: estado de los ViewModel, captura de errores y comandos
   ejecutables.
