@@ -174,7 +174,7 @@ public final class FxUtil {
     public static <T> TableView<T> tabla(TableColumn<T, ?>... columnas) {
         TableView<T> t = new TableView<>();
         t.getColumns().addAll(columnas);
-        t.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        t.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         t.setPlaceholder(new Label("Sin registros"));
         t.getStyleClass().add("fx-table");
         VBox.setVgrow(t, Priority.ALWAYS);
