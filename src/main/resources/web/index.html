@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ekonova - Sistema contable-financiero</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="login" class="login">
+    <form id="form-login" class="login-caja">
+      <h1>EKONOVA</h1>
+      <p>Sistema contable-financiero para Cuba<br>Resolucion 340/2004</p>
+      <label>Usuario<input id="login-usuario" value="admin" autocomplete="username" required></label>
+      <label>Clave<input id="login-clave" type="password" value="" autocomplete="current-password" required></label>
+      <button type="submit">Entrar</button>
+      <div class="login-nota">Usuario inicial: admin / admin123</div>
+    </form>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="marca">EKONOVA<small>CONTABILIDAD CUBA</small></div>
+      <div class="grupo">Operacion</div>
+      <button class="nav-btn" data-vista="inicio"><span class="ico">&#9632;</span> Inicio</button>
+      <button class="nav-btn" data-vista="comprobantes"><span class="ico">&#9998;</span> Comprobantes</button>
+      <button class="nav-btn" data-vista="mayor"><span class="ico">&#9776;</span> Mayor</button>
+      <button class="nav-btn" data-vista="balance"><span class="ico">&#9878;</span> Balance</button>
+      <button class="nav-btn" data-vista="apertura"><span class="ico">&#8681;</span> Apertura de saldos</button>
+      <button class="nav-btn" data-vista="cierres"><span class="ico">&#128274;</span> Cierres</button>
+      <div class="grupo">Modulos</div>
+      <button class="nav-btn" data-vista="caja"><span class="ico">&#128179;</span> Caja y banco</button>
+      <button class="nav-btn" data-vista="inventario"><span class="ico">&#128230;</span> Inventarios</button>
+      <button class="nav-btn" data-vista="facturacion"><span class="ico">&#128196;</span> Facturacion</button>
+      <button class="nav-btn" data-vista="cobros"><span class="ico">&#128176;</span> Cobros y pagos</button>
+      <button class="nav-btn" data-vista="activos"><span class="ico">&#127970;</span> Activos fijos</button>
+      <button class="nav-btn" data-vista="nominas"><span class="ico">&#128101;</span> Nominas</button>
+      <div class="grupo">Control</div>
+      <button class="nav-btn" data-vista="reportes"><span class="ico">&#128202;</span> Reportes</button>
+      <button class="nav-btn" data-vista="auditoria"><span class="ico">&#128737;</span> Auditoria y salvas</button>
+      <button class="nav-btn" data-vista="ayuda"><span class="ico">?</span> Ayuda</button>
+      <div class="pie">Ekonova 1.0<br>Resolucion 340/2004<br>MFP - Cuba</div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <h1 id="titulo-vista">Inicio</h1>
+        <div class="info">
+          <span id="empresa-info"><strong></strong></span>
+          <span id="periodo-info"></span>
+          <span id="usuario-info"></span>
+          <button id="btn-clave" class="btn-salir">Clave</button>
+          <button id="btn-salir" class="btn-salir">Salir</button>
+        </div>
+      </header>
+      <section id="contenido" class="contenido"></section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-caja">
+      <div class="modal-cab">
+        <h2 id="modal-titulo"></h2>
+        <button id="modal-cerrar" title="Cerrar">&times;</button>
+      </div>
+      <div id="modal-cuerpo" class="modal-cuerpo"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
