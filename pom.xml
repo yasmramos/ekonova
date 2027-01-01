@@ -11,7 +11,7 @@
   <description>Sistema contable-financiero para Cuba (Resolucion 340/2004)</description>
 
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>6.0.2</junit.version>
     <javafx.version>27.0.1.1</javafx.version>

@@ -1,6 +1,6 @@
 # Ekonova
 
-Sistema contable-financiero para Cuba, escrito en Java 21 y modelado sobre la
+Sistema contable-financiero para Cuba, escrito en Java 25 y modelado sobre la
 **Resolucion No. 340/2004** del Ministerio de Finanzas y Precios (Gaceta Oficial
 de la Republica de Cuba). Incluye contabilidad por partida doble, caja y banco,
 inventarios, cobros y pagos, facturacion, activos fijos, nominas, reportes,
@@ -16,12 +16,13 @@ linea de comandos.
 - Submayores de clientes, proveedores, inventario, activos y vacaciones.
 - Salvas SQL y restauracion desde la interfaz o la CLI.
 - Auditoria de todas las operaciones sensibles.
-- Interfaz de escritorio JavaFX 21 con login, panel, navegacion lateral y dialogos.
+- Interfaz de escritorio JavaFX 27 con arquitectura MVVM: login, panel, navegacion
+  lateral, dialogos y ViewModel con estado observable.
 - Interfaz web opcional sin dependencias externas (HTML/CSS/JS servidos por el propio jar).
 
 ## Requisitos
 
-- Java 21 (JDK).
+- Java 25 (JDK).
 - Maven 3.9 o superior.
 - Sistema operativo Linux, Windows o macOS. No requiere base de datos externa:
   H2 se ejecuta embebido en modo archivo. Las dependencias JavaFX se resuelven
@@ -214,6 +215,7 @@ src/main/java/cu/ekonova/
   reportes/       Estados financieros y reportes
   respaldos/      Salvas y restauracion
   fx/             Interfaz de escritorio JavaFX
+  fx/viewmodel/   Estado y comandos MVVM de las pantallas
   web/            Servidor HTTP y API REST
 src/main/resources/
   schema.sql      Esquema de la base

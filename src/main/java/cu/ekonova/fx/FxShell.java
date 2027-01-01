@@ -1,6 +1,8 @@
 package cu.ekonova.fx;
 
 import cu.ekonova.contabilidad.Periodo;
+import cu.ekonova.fx.viewmodel.Navegador;
+import cu.ekonova.fx.viewmodel.ShellViewModel;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
@@ -17,12 +19,11 @@ import javafx.scene.layout.VBox;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Ventana principal con navegacion lateral y barra de estado.
- */
-public final class FxShell {
+/** Ventana principal con navegacion lateral y barra de estado. */
+public final class FxShell implements Navegador {
 
     private final FxContext ctx;
+    private final ShellViewModel viewModel;
     private final BorderPane root = new BorderPane();
     private final StackPane contenido = new StackPane();
     private final Label titulo = new Label();
@@ -34,6 +35,8 @@ public final class FxShell {
 
     public FxShell(FxContext ctx) {
         this.ctx = ctx;
+        this.viewModel = new ShellViewModel(ctx.app(), ctx.usuario());
+        FxUtil.mensajes(viewModel);
         root.getStyleClass().add("fx-root");
         root.setLeft(sidebar());
         root.setTop(topbar());
@@ -240,17 +243,6 @@ public final class FxShell {
         if (!FxUtil.dialogo("Cambiar clave", caja, "Actualizar clave")) {
             return;
         }
-        try {
-            if (!nueva.getText().equals(repetir.getText())) {
-                throw new IllegalArgumentException("Las claves nuevas no coinciden");
-            }
-            ctx.app().autenticar(ctx.usuario().login(), actual.getText());
-            ctx.app().usuarios.cambiarClave(ctx.usuario(), ctx.usuario().login(), nueva.getText());
-            ctx.app().auditoria.registrar(ctx.usuario(), "USUARIO.CLAVE", "usuario", ctx.usuario().login(),
-                    "Cambio de clave desde la interfaz JavaFX");
-            FxUtil.info("Clave actualizada correctamente.");
-        } catch (Exception e) {
-            FxUtil.error(e);
-        }
+        viewModel.cambiarClave(actual.getText(), nueva.getText(), repetir.getText());
     }
 }

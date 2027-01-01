@@ -2,7 +2,7 @@
 
 ## 1. Vista general
 
-Ekonova es una aplicacion Java 21 de una sola unidad desplegable (jar). La capa
+Ekonova es una aplicacion Java 25 de una sola unidad desplegable (jar). La capa
 de presentacion principal es JavaFX; la interfaz web y la CLI son alternativas
 opcionales. La logica de negocio vive en servicios por modulo y la persistencia
 usa H2 embebido en modo archivo.
@@ -145,16 +145,25 @@ mensaje en espanol.
 
 ## 9. Interfaces
 
-### 9.1 Escritorio JavaFX
+### 9.1 Escritorio JavaFX (MVVM)
 
 - `EkonovaFxApp` crea la `Aplicacion`, muestra el login y abre el shell.
-- `FxShell` compone la barra superior, la navegacion lateral y el area de trabajo.
-- `FxDashboard`, `FxContabilidad`, `FxModulos` y `FxReportes` implementan las
-  pantallas; `FxPartidas` edita las lineas de un comprobante.
-- `FxUtil` centraliza botones, tablas, dialogos, formatos y mensajes en espanol.
+- `FxShell` compone la barra superior, la navegacion lateral y el area de trabajo;
+  implementa `Navegador` para que los ViewModel soliciten navegacion o recarga.
+- Las vistas `FxLogin`, `FxDashboard`, `FxContabilidad`, `FxModulos` y
+  `FxReportes` solo construyen controles, enlazan propiedades y delegan las
+  acciones en un ViewModel. `FxPartidas` sigue siendo el editor reutilizable de
+  lineas de comprobante.
+- El paquete `fx.viewmodel` contiene el estado observable y los comandos de cada
+  pantalla (`LoginViewModel`, `ComprobantesViewModel`, `CajaViewModel`, etc.).
+  `ViewModel` concentra ocupado/error/aviso; `Comando` expone `ejecutable` y
+  `ejecutando`; `Confirmador`, `Visor` y `Navegador` desacoplan los dialogos, la
+  salida de reportes y la navegacion.
+- `FxUtil` centraliza botones, tablas, dialogos, formatos y mensajes en espanol;
+  `FxUtil.mensajes(viewModel)` presenta los avisos y errores publicados.
 - `fx.css` define el tema visual.
-- Los servicios se invocan directamente; no hay una segunda capa de reglas en la
-  interfaz.
+- Los ViewModel invocan los servicios de `Aplicacion`; las vistas no contienen
+  reglas contables ni acceso directo a la persistencia.
 
 ### 9.2 Web opcional
 
@@ -174,6 +183,11 @@ mensaje en espanol.
 - `ModulosTest`: inventario, facturacion, cobros, activos, nomina y conciliacion.
 - `CierresTest`: cierre mensual y anual.
 - `FxUtilTest`: formatos de fecha e importes usados por la interfaz JavaFX.
+- `ViewModelTest`: estado de los ViewModel, captura de errores y comandos
+  ejecutables.
+- `ComprobantesViewModelTest`: integracion real de captura, creacion y posteo
+  de un comprobante.
+- `ReportesViewModelTest`: generacion de la solicitud de reporte y del mayor.
 
 Ejecucion:
 

@@ -4,7 +4,7 @@ Guia para instalar, operar y mantener una instalacion de Ekonova.
 
 ## 1. Requisitos del servidor
 
-- Java 21 (JRE o JDK).
+- Java 25 (JRE o JDK).
 - 512 MB de memoria RAM minima; 1 GB recomendado.
 - Espacio en disco segun el volumen de comprobantes y salvas.
 - Puerto TCP libre (por defecto 12000) si usara la interfaz web.

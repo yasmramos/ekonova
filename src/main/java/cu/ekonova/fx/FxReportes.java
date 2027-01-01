@@ -4,6 +4,8 @@ import cu.ekonova.Main;
 import cu.ekonova.auditoria.Auditoria;
 import cu.ekonova.auditoria.RespaldoService;
 import cu.ekonova.contabilidad.Cuenta;
+import cu.ekonova.fx.viewmodel.AuditoriaViewModel;
+import cu.ekonova.fx.viewmodel.ReportesViewModel;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
@@ -18,35 +20,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-/**
- * Reportes, auditoria, salvas y ayuda.
- */
+/** Reportes, auditoria, salvas y ayuda. */
 public final class FxReportes {
-
-    private static final Map<String, String> REPORTES = new LinkedHashMap<>();
-
-    static {
-        REPORTES.put("balance", "Balance General");
-        REPORTES.put("resultados", "Estado de Resultados");
-        REPORTES.put("comprobacion", "Balance de Comprobacion");
-        REPORTES.put("comprobantes", "Edicion de Comprobantes");
-        REPORTES.put("listado", "Listado de Comprobantes");
-        REPORTES.put("mayor", "Mayor por Cuenta");
-        REPORTES.put("inventario", "Inventario de Productos");
-        REPORTES.put("vacaciones", "Submayor de Vacaciones");
-        REPORTES.put("edades", "Analisis de Edades");
-        REPORTES.put("activos", "Consecutivo de Activos");
-        REPORTES.put("auditoria", "Traza de Auditoria");
-    }
 
     private FxReportes() {
     }
@@ -54,11 +29,15 @@ public final class FxReportes {
     public static Parent reportes(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
-        ComboBox<String> tipo = FxUtil.combo(REPORTES.keySet().stream().toList());
+        ReportesViewModel viewModel = new ReportesViewModel(ctx.app(),
+                solicitud -> Main.imprimirReporte(ctx.app(), solicitud));
+        FxUtil.mensajes(viewModel);
+
+        ComboBox<String> tipo = FxUtil.combo(viewModel.tipos());
         tipo.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(String s) {
-                return s == null ? "" : REPORTES.getOrDefault(s, s);
+                return s == null ? "" : viewModel.nombres().getOrDefault(s, s);
             }
 
             @Override
@@ -66,41 +45,22 @@ public final class FxReportes {
                 return null;
             }
         });
-        tipo.setValue("balance");
-        ComboBox<Cuenta> cuenta = FxUtil.cuentaCombo(ctx.app().cuentas.afectables());
-        cuenta.getItems().stream().filter(c -> c.codigo().equals("101")).findFirst().ifPresent(cuenta::setValue);
-        DatePicker corte = FxUtil.fecha(LocalDate.now());
+        tipo.setValue(viewModel.tipoProperty().get());
+        tipo.valueProperty().bindBidirectional(viewModel.tipoProperty());
+        ComboBox<Cuenta> cuenta = FxUtil.cuentaCombo(viewModel.cuentas());
+        cuenta.setValue(viewModel.cuentaProperty().get());
+        cuenta.valueProperty().bindBidirectional(viewModel.cuentaProperty());
+        DatePicker corte = FxUtil.fecha(viewModel.corteProperty().get());
+        corte.setValue(viewModel.corteProperty().get());
+        corte.valueProperty().bindBidirectional(viewModel.corteProperty());
         TextArea salida = FxUtil.areaTexto("El reporte aparecera aqui.");
         salida.setEditable(false);
+        salida.textProperty().bind(viewModel.salidaProperty());
         VBox.setVgrow(salida, Priority.ALWAYS);
 
-        Runnable generar = () -> {
-            String clave = tipo.getValue();
-            String solicitud = "mayor".equals(clave) && cuenta.getValue() != null
-                    ? "mayor:" + cuenta.getValue().codigo() : clave;
-            FxUtil.ejecutar(() -> salida.setText(Main.imprimirReporte(ctx.app(), solicitud)));
-        };
-        Button ver = FxUtil.boton("Generar reporte", generar);
-        Button guardar = FxUtil.botonSec("Guardar en archivo", () -> {
-            if (salida.getText() == null || salida.getText().isBlank()) {
-                FxUtil.info("Genere un reporte antes de guardar.");
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                try {
-                    Path dir = ctx.app().config.rutaReportes();
-                    Files.createDirectories(dir);
-                    Path archivo = dir.resolve("reporte-" + tipo.getValue() + "-"
-                            + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + ".txt");
-                    Files.writeString(archivo, salida.getText(), StandardCharsets.UTF_8);
-                    FxUtil.info("Reporte guardado en:\n" + archivo);
-                } catch (java.io.IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            });
-        });
-        Button imprimir = FxUtil.botonSec("Imprimir", () -> FxUtil.info(
-                "Use el dialogo de impresion del sistema desde el archivo guardado."));
+        Button ver = FxUtil.boton("Generar reporte", viewModel.generar());
+        Button guardar = FxUtil.botonSec("Guardar en archivo", viewModel.guardar());
+        Button imprimir = FxUtil.botonSec("Imprimir", viewModel.imprimir());
 
         HBox parametros = FxUtil.barra(new Label("Reporte"), tipo,
                 new Label("Cuenta (mayor)"), cuenta, new Label("Corte"), corte, FxUtil.espacio());
@@ -111,13 +71,16 @@ public final class FxReportes {
                 FxUtil.muted("Estados financieros y listados reglamentarios en formato tabular."), parametros,
                 acciones));
         raiz.setCenter(centro);
-        generar.run();
+        viewModel.generar().run();
         return raiz;
     }
 
     public static Parent auditoria(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        AuditoriaViewModel viewModel = new AuditoriaViewModel(ctx.app(), ctx.usuario(),
+                FxUtil::confirmar, FxUtil.visor(), shell);
+        FxUtil.mensajes(viewModel);
         TableView<Auditoria.Registro> trazas = FxUtil.tabla(
                 FxUtil.col("Fecha", r -> r.fecha().toString().replace('T', ' '), 165),
                 FxUtil.col("Usuario", Auditoria.Registro::usuario, 100),
@@ -129,44 +92,13 @@ public final class FxReportes {
                 FxUtil.col("Usuario", RespaldoService.RegistroSalva::usuario, 100),
                 FxUtil.col("Tipo", RespaldoService.RegistroSalva::tipo, 120),
                 FxUtil.col("Ruta", RespaldoService.RegistroSalva::ruta, 500));
-        Runnable cargar = () -> {
-            trazas.getItems().setAll(ctx.app().auditoria.listar(200));
-            salvas.getItems().setAll(ctx.app().respaldos.historial());
-        };
-        Button crear = FxUtil.boton("Crear salva", () -> FxUtil.ejecutar(() -> {
-            var ruta = ctx.app().respaldos.salvar(ctx.usuario(), "MANUAL");
-            FxUtil.info("Salva creada en:\n" + ruta);
-            cargar.run();
-        }));
-        Button restaurar = FxUtil.botonPeligro("Restaurar", () -> {
-            RespaldoService.RegistroSalva s = salvas.getSelectionModel().getSelectedItem();
-            if (s == null) {
-                FxUtil.info("Seleccione una salva.");
-                return;
-            }
-            if (!FxUtil.confirmar("Restaurar la base desde esta salva?\n" + s.ruta()
-                    + "\nSe reemplazaran los datos actuales.")) {
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                ctx.app().respaldos.restaurar(ctx.usuario(), Path.of(s.ruta()));
-                FxUtil.info("Base restaurada desde " + s.ruta());
-                shell.recargar();
-            });
-        });
-        Button exportar = FxUtil.botonSec("Exportar CSV", () -> FxUtil.ejecutar(() -> {
-            Path dir = ctx.app().config.datos().resolve("csv");
-            var archivos = ctx.app().respaldos.exportarCsv(dir);
-            FxUtil.info("Exportados " + archivos.size() + " archivos en:\n" + dir);
-        }));
-        Button traza = FxUtil.botonSec("Reporte de trazas", () -> {
-            StringBuilder sb = new StringBuilder("AUDITORIA\n\n");
-            for (Auditoria.Registro r : trazas.getItems()) {
-                sb.append(r.fecha()).append("  ").append(r.usuario()).append("  ")
-                        .append(r.proceso()).append("  ").append(r.detalle()).append('\n');
-            }
-            FxUtil.texto("Traza de auditoria", sb.toString());
-        });
+        trazas.setItems(viewModel.trazas());
+        salvas.setItems(viewModel.salvas());
+        viewModel.salvaSeleccionadaProperty().bind(salvas.getSelectionModel().selectedItemProperty());
+        Button crear = FxUtil.boton("Crear salva", viewModel.crear());
+        Button restaurar = FxUtil.botonPeligro("Restaurar", viewModel.restaurar());
+        Button exportar = FxUtil.botonSec("Exportar CSV", viewModel.exportar());
+        Button traza = FxUtil.botonSec("Reporte de trazas", viewModel.reporteTrazas());
 
         VBox top = new VBox(10, FxUtil.h1("Auditoria y salvas"),
                 FxUtil.muted("Traza de procesos y respaldo/restauracion de la base."),
@@ -179,7 +111,6 @@ public final class FxReportes {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
