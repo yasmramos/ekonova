@@ -78,11 +78,17 @@ class ContabilidadTest {
     @Test
     void rechazaMovimientosEnPeriodoCerradoYMultimonedaConvierteACUP() {
         Usuario usuario = app.sistema();
-        assertThrows(ReglaNegocioException.class, () -> app.comprobantes.crear(usuario,
-                LocalDate.of(app.periodos.vigente().ejercicio(), 1, 15), "OPERACION", "CERRADO",
-                "Periodo cerrado", "CUP", List.of(
-                        Partida.de("101", "Caja", new BigDecimal("10"), BigDecimal.ZERO),
-                        Partida.de("401", "Venta", BigDecimal.ZERO, new BigDecimal("10")))));
+        Periodo vigente = app.periodos.vigente();
+        app.periodos.cerrar(vigente);
+        try {
+            assertThrows(ReglaNegocioException.class, () -> app.comprobantes.crear(usuario,
+                    LocalDate.of(vigente.ejercicio(), vigente.mes(), 15), "OPERACION", "CERRADO",
+                    "Periodo cerrado", "CUP", List.of(
+                            Partida.de("101", "Caja", new BigDecimal("10"), BigDecimal.ZERO),
+                            Partida.de("401", "Venta", BigDecimal.ZERO, new BigDecimal("10")))));
+        } finally {
+            app.periodos.abrir(vigente);
+        }
 
         Comprobante usd = app.comprobantes.crear(usuario, LocalDate.now(), "OPERACION", "USD-1",
                 "Venta en USD", "USD", List.of(

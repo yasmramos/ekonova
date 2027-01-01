@@ -1,11 +1,12 @@
 # Manual de usuario
 
-Este manual describe el uso diario de Ekonova desde la interfaz web.
+Este manual describe el uso diario de Ekonova desde la interfaz de escritorio
+JavaFX. La interfaz web opcional (`--web`) mantiene las mismas operaciones.
 
 ## 1. Inicio de sesion
 
-1. Abra `http://servidor:12000` en el navegador.
-2. Escriba su usuario y clave.
+1. Ejecute `java -jar target/ekonova.jar` (o el acceso directo de su instalacion).
+2. En la ventana **Ekonova - Acceso**, escriba su usuario y clave.
 3. La primera vez, el sistema muestra `admin / admin123`. Use el boton **Clave**
    de la barra superior para cambiarla.
 
@@ -22,8 +23,8 @@ El menu lateral agrupa:
   fijos, Nominas.
 - **Control**: Reportes, Auditoria y salvas, Ayuda.
 
-Cada pantalla carga sus datos del servidor. Si la sesion expira, vuelva a
-entrar; no se pierde lo ya guardado.
+Cada pantalla consulta los servicios locales. Si cierra sesion, vuelva a entrar;
+no se pierde lo ya guardado.
 
 ## 3. Contabilidad
 
@@ -34,8 +35,8 @@ entrar; no se pierde lo ya guardado.
 3. Complete fecha, tipo, documento y descripcion.
 4. Agregue al menos dos partidas: cuenta, descripcion, debe y haber.
 5. Guarde. El comprobante queda en estado `CUADRADO` o `DESCUADRADO`.
-6. Use **Registro** para postearlo. Un comprobante descuadrado no se puede
-   postear.
+6. Use **Postear** para traspasarlo al Mayor. Un comprobante descuadrado no se
+   puede postear.
 7. Un comprobante posteado no se elimina; use la anulacion con contrapartida.
 
 Los filtros por mes y estado permiten localizar comprobantes. **Ver** muestra el
@@ -154,7 +155,8 @@ Reportes: vencimientos, pedidos pendientes y facturas del periodo.
 
 Seleccione el reporte, la cuenta o tercero cuando aplique, y el rango de fechas.
 **Ver reporte** muestra la vista previa; **Guardar en archivo** archiva el texto
-en la carpeta de datos; **Imprimir** usa el dialogo del navegador.
+en la carpeta de datos; **Imprimir** copia el contenido para imprimirlo desde el
+sistema.
 
 ## 11. Auditoria y salvas
 

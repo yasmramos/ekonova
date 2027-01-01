@@ -4,7 +4,8 @@ Sistema contable-financiero para Cuba, escrito en Java 21 y modelado sobre la
 **Resolucion No. 340/2004** del Ministerio de Finanzas y Precios (Gaceta Oficial
 de la Republica de Cuba). Incluye contabilidad por partida doble, caja y banco,
 inventarios, cobros y pagos, facturacion, activos fijos, nominas, reportes,
-auditoria y respaldos, con interfaz web y linea de comandos.
+auditoria y respaldos, con interfaz de escritorio JavaFX, interfaz web opcional y
+linea de comandos.
 
 ## Alcance
 
@@ -15,14 +16,17 @@ auditoria y respaldos, con interfaz web y linea de comandos.
 - Submayores de clientes, proveedores, inventario, activos y vacaciones.
 - Salvas SQL y restauracion desde la interfaz o la CLI.
 - Auditoria de todas las operaciones sensibles.
-- Interfaz web sin dependencias externas (HTML/CSS/JS servidos por el propio jar).
+- Interfaz de escritorio JavaFX 21 con login, panel, navegacion lateral y dialogos.
+- Interfaz web opcional sin dependencias externas (HTML/CSS/JS servidos por el propio jar).
 
 ## Requisitos
 
 - Java 21 (JDK).
 - Maven 3.9 o superior.
 - Sistema operativo Linux, Windows o macOS. No requiere base de datos externa:
-  H2 se ejecuta embebido en modo archivo.
+  H2 se ejecuta embebido en modo archivo. Las dependencias JavaFX se resuelven
+  para la plataforma de compilacion (Linux por defecto, perfiles `javafx-windows`
+  y `javafx-mac`).
 
 ## Compilacion
 
@@ -42,8 +46,18 @@ mvn test
 java -jar target/ekonova.jar
 ```
 
-Por defecto crea los datos en `~/ekonova`, usa la empresa `demo` y publica la
-interfaz web en `http://localhost:12000`.
+Por defecto crea los datos en `~/ekonova`, usa la empresa `demo` y abre la
+interfaz de escritorio JavaFX. En Linux requiere un entorno grafico o Xvfb para
+ejecucion sin pantalla.
+
+Para usar la interfaz web en lugar del escritorio:
+
+```bash
+java -jar target/ekonova.jar --web --puerto=12000
+```
+
+En un servidor sin pantalla use `--web`; la interfaz JavaFX necesita un entorno
+grafico (o `xvfb-run` para pruebas).
 
 Opciones:
 
@@ -59,11 +73,12 @@ java -jar target/ekonova.jar \
 | --- | --- |
 | `--datos=RUTA` | Carpeta donde se guardan la base de datos y los respaldos. |
 | `--empresa=NOMBRE` | Nombre logico de la instalacion; define el archivo H2. |
+| `--web` | Inicia la interfaz web en lugar de la ventana JavaFX. |
 | `--puerto=N` | Puerto HTTP de la interfaz web. |
 | `--demo` | Carga datos de demostracion si la base esta vacia. |
-| `--cli` | Abre la linea de comandos interactiva en lugar del servidor web. |
+| `--cli` | Abre la linea de comandos interactiva. |
 | `--reporte=TIPO[:PARAM]` | Imprime un reporte y termina (util para cron). |
-| `--salir` | Con `--reporte`, termina sin iniciar el servidor web. |
+| `--salir` | Con `--reporte`, termina sin abrir la interfaz. |
 
 Variables de entorno equivalentes: `EKONOVA_DATOS` y `EKONOVA_PUERTO`.
 
@@ -81,7 +96,7 @@ Con `--demo` se cargan, solo si la base esta vacia:
 - Facturas, cobros, cuenta por pagar, nomina, depreciacion y conciliacion bancaria.
 - Productos, almacenes, activo fijo y trabajadores de ejemplo.
 
-## Modulos de la interfaz web
+## Modulos de la interfaz de escritorio
 
 | Modulo | Contenido |
 | --- | --- |
@@ -178,6 +193,7 @@ La suite JUnit 5 cubre:
 - Depreciacion lineal, nomina con retenciones y acumulacion de vacaciones.
 - Conciliacion bancaria.
 - Cierre mensual y cierre anual completo.
+- Utilidades de la interfaz JavaFX (formato de fechas e importes).
 
 ## Estructura del proyecto
 
@@ -197,11 +213,13 @@ src/main/java/cu/ekonova/
   nomina/         Trabajadores, nominas y vacaciones
   reportes/       Estados financieros y reportes
   respaldos/      Salvas y restauracion
+  fx/             Interfaz de escritorio JavaFX
   web/            Servidor HTTP y API REST
 src/main/resources/
   schema.sql      Esquema de la base
   seed.sql        Plan de cuentas, monedas, parametros y terceros iniciales
-  web/            Interfaz web (HTML, CSS, JS)
+  fx.css          Tema visual de la interfaz JavaFX
+  web/            Interfaz web opcional (HTML, CSS, JS)
 docs/             Manuales de usuario, explotacion y arquitectura
 ```
 

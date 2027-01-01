@@ -2,6 +2,7 @@ package cu.ekonova;
 
 import cu.ekonova.cli.Cli;
 import cu.ekonova.config.Config;
+import cu.ekonova.fx.EkonovaFxApp;
 import cu.ekonova.contabilidad.Periodo;
 import cu.ekonova.reportes.Reporte;
 import cu.ekonova.web.WebServer;
@@ -13,25 +14,43 @@ public final class Main {
 
     public static void main(String[] args) {
         Config config = Config.desde(args);
+        boolean web = Arrays.asList(args).contains("--web");
+        boolean cli = Arrays.asList(args).contains("--cli");
+        String reporte = argumento(args, "--reporte=");
+
+        if (web) {
+            iniciarWeb(config);
+            return;
+        }
+        if (cli) {
+            try (Aplicacion app = new Aplicacion(config)) {
+                if (config.demo()) {
+                    Demo.cargar(app);
+                }
+                new Cli(app).ejecutar();
+            }
+            return;
+        }
+        if (reporte != null) {
+            try (Aplicacion app = new Aplicacion(config)) {
+                if (config.demo()) {
+                    Demo.cargar(app);
+                }
+                System.out.println(imprimirReporte(app, reporte));
+            }
+            return;
+        }
+        EkonovaFxApp.lanzar(args);
+    }
+
+    private static void iniciarWeb(Config config) {
         try (Aplicacion app = new Aplicacion(config)) {
             System.out.println("Ekonova - Sistema contable-financiero (Resolucion 340/2004)");
             System.out.println("Empresa: " + app.entidad() + " | Datos: " + config.datos());
             Periodo periodo = app.periodos.vigente();
             System.out.println("Periodo vigente: " + periodo.descripcion());
-
             if (config.demo()) {
                 Demo.cargar(app);
-            }
-            if (Arrays.asList(args).contains("--cli")) {
-                new Cli(app).ejecutar();
-                return;
-            }
-            String reporte = argumento(args, "--reporte=");
-            if (reporte != null) {
-                System.out.println(imprimirReporte(app, reporte));
-                if (Arrays.asList(args).contains("--salir")) {
-                    return;
-                }
             }
             WebServer servidor = new WebServer(app);
             Runtime.getRuntime().addShutdownHook(new Thread(servidor::detener));

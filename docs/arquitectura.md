@@ -3,17 +3,19 @@
 ## 1. Vista general
 
 Ekonova es una aplicacion Java 21 de una sola unidad desplegable (jar). La capa
-de presentacion es una SPA minima servida por el propio proceso; la logica de
-negocio vive en servicios por modulo y la persistencia usa H2 embebido en modo
-archivo.
+de presentacion principal es JavaFX; la interfaz web y la CLI son alternativas
+opcionales. La logica de negocio vive en servicios por modulo y la persistencia
+usa H2 embebido en modo archivo.
 
 ```text
-Navegador / CLI
-      |
-      v
-WebServer (com.sun.net.httpserver)  o  Cli
-      |
-      v
+JavaFX (escritorio)  /  Navegador (web opcional)  /  CLI
+      |                        |                       |
+      v                        v                       v
+EkonovaFxApp            WebServer (com.sun.net.httpserver)  o  Cli
+      |                        |                       |
+      +------------------------+-----------------------+
+                               |
+                               v
 Aplicacion (composicion y contexto)
       |
       +--> contabilidad: cuentas, comprobantes, mayor, periodos, cierres
@@ -34,14 +36,14 @@ Db (JDBC/H2) ---> schema.sql, seed.sql
 
 | Capa | Paquete | Responsabilidad |
 | --- | --- | --- |
-| Entrada | `web`, `cli` | Transporte HTTP/JSON y menu interactivo. No contiene reglas contables. |
+| Entrada | `fx`, `web`, `cli` | Interfaz JavaFX, transporte HTTP/JSON y menu interactivo. No contiene reglas contables. |
 | Composicion | `Aplicacion`, `Main`, `Demo`, `config` | Construye servicios, abre la base y carga datos iniciales. |
 | Negocio | `contabilidad`, `caja`, `inventario`, `facturacion`, `cobros`, `activos`, `nomina`, `reportes`, `auditoria` | Reglas, validaciones, calculos y transacciones. |
 | Dominio | `core` | `Dinero`, `Usuario`, `Parametros`, errores de negocio, utilidades. |
 | Persistencia | `db` | Acceso JDBC, mapeo de filas, esquema y semilla. |
 
-La direccion de dependencias es hacia el dominio y la persistencia. `web` y
-`cli` dependen de `Aplicacion`; los servicios no dependen de la interfaz.
+La direccion de dependencias es hacia el dominio y la persistencia. `fx`, `web`
+y `cli` dependen de `Aplicacion`; los servicios no dependen de la interfaz.
 
 ## 3. Modulos y dependencias
 
@@ -141,8 +143,22 @@ Prefijo `/api`. Autenticacion por token Bearer emitido en `/api/login`.
 Las respuestas son JSON; los errores de negocio se devuelven con codigo 400 y
 mensaje en espanol.
 
-## 9. Interfaz web
+## 9. Interfaces
 
+### 9.1 Escritorio JavaFX
+
+- `EkonovaFxApp` crea la `Aplicacion`, muestra el login y abre el shell.
+- `FxShell` compone la barra superior, la navegacion lateral y el area de trabajo.
+- `FxDashboard`, `FxContabilidad`, `FxModulos` y `FxReportes` implementan las
+  pantallas; `FxPartidas` edita las lineas de un comprobante.
+- `FxUtil` centraliza botones, tablas, dialogos, formatos y mensajes en espanol.
+- `fx.css` define el tema visual.
+- Los servicios se invocan directamente; no hay una segunda capa de reglas en la
+  interfaz.
+
+### 9.2 Web opcional
+
+- Se inicia con `--web` y usa `WebServer` (`com.sun.net.httpserver`).
 - `index.html` define el contenedor y la pantalla de login.
 - `style.css` contiene el diseno responsive (barra lateral, tarjetas, tablas,
   modales, impresion).
@@ -157,6 +173,7 @@ mensaje en espanol.
   multimoneda y balance.
 - `ModulosTest`: inventario, facturacion, cobros, activos, nomina y conciliacion.
 - `CierresTest`: cierre mensual y anual.
+- `FxUtilTest`: formatos de fecha e importes usados por la interfaz JavaFX.
 
 Ejecucion:
 

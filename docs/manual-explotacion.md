@@ -7,8 +7,10 @@ Guia para instalar, operar y mantener una instalacion de Ekonova.
 - Java 21 (JRE o JDK).
 - 512 MB de memoria RAM minima; 1 GB recomendado.
 - Espacio en disco segun el volumen de comprobantes y salvas.
-- Puerto TCP libre (por defecto 12000).
+- Puerto TCP libre (por defecto 12000) si usara la interfaz web.
 - No requiere MySQL, PostgreSQL ni otro gestor: H2 se ejecuta embebido.
+- Para la interfaz JavaFX, un entorno grafico en el puesto de trabajo. En un
+  servidor sin pantalla use `--web`.
 
 ## 2. Instalacion
 
@@ -23,7 +25,7 @@ Guia para instalar, operar y mantener una instalacion de Ekonova.
 3. Ejecute una primera prueba:
 
    ```bash
-   java -jar ekonova.jar --datos=/var/lib/ekonova --empresa=produccion --puerto=12000
+   java -jar ekonova.jar --web --datos=/var/lib/ekonova --empresa=produccion --puerto=12000
    ```
 
 4. Entre con `admin / admin123` y cambie la clave de inmediato.
@@ -43,7 +45,7 @@ User=ekonova
 Group=ekonova
 WorkingDirectory=/opt/ekonova
 ExecStart=/usr/bin/java -Xms256m -Xmx768m -jar /opt/ekonova/ekonova.jar \
-  --datos=/var/lib/ekonova --empresa=produccion --puerto=12000
+  --web --datos=/var/lib/ekonova --empresa=produccion --puerto=12000
 Restart=on-failure
 RestartSec=5
 
@@ -157,7 +159,8 @@ en un entorno de copia antes de production.
 | Sintoma | Revision |
 | --- | --- |
 | `Address already in use` | Otro proceso usa el puerto; cambie `--puerto` o detenga el proceso. |
-| No abre la web | Verifique el puerto, el firewall y el proxy. |
+| No abre la web | Verifique el puerto, el firewall y el proxy; confirme que inicio con `--web`. |
+| No abre la ventana JavaFX | Verifique `DISPLAY`, el entorno grafico o use `xvfb-run` solo para pruebas. |
 | `Sesion expirada` | Reinicio del servidor o caducidad de la sesion; vuelva a entrar. |
 | `El periodo esta cerrado` | Consulte **Cierres** y el periodo vigente. |
 | Error de disco | Compruebe espacio y permisos de la carpeta de datos. |
@@ -168,6 +171,7 @@ en un entorno de copia antes de production.
 - Una instalacion atiende una empresa por archivo de datos. Para varias empresas,
   use carpetas y nombres de empresa distintos.
 - La interfaz web esta pensada para red local o VPN; no incluye autenticacion de
-  segundo factor.
+  segundo factor. En servidores sin pantalla es la opcion recomendada.
 - La restauracion reinicia la sesion de los usuarios conectados.
-- Los reportes se generan en texto; la impresion final la realiza el navegador.
+- Los reportes se generan en texto; la impresion final se realiza desde el
+  sistema operativo o el navegador.
