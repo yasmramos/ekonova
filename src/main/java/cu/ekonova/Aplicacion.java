@@ -17,6 +17,7 @@ import cu.ekonova.core.Parametros;
 import cu.ekonova.core.Usuario;
 import cu.ekonova.core.UsuarioService;
 import cu.ekonova.db.Db;
+import cu.ekonova.db.EbeanOrm;
 import cu.ekonova.db.Esquema;
 import cu.ekonova.facturacion.FacturacionService;
 import cu.ekonova.inventario.InventarioService;
@@ -30,6 +31,7 @@ public final class Aplicacion implements AutoCloseable {
 
     public final Config config;
     public final Db db;
+    public final EbeanOrm orm;
     public final Auditoria auditoria;
     public final Parametros parametros;
     public final UsuarioService usuarios;
@@ -53,9 +55,10 @@ public final class Aplicacion implements AutoCloseable {
         this.config = config;
         this.db = new Db(config.urlJdbc());
         Esquema.inicializar(db, config);
+        this.orm = new EbeanOrm(db);
         this.auditoria = new Auditoria(db);
         this.parametros = new Parametros(db);
-        this.usuarios = new UsuarioService(db);
+        this.usuarios = new UsuarioService(orm.db());
         this.cuentas = new CuentaService(db, auditoria);
         this.periodos = new PeriodoService(db, auditoria);
         this.comprobantes = new ComprobanteService(db, auditoria, periodos, cuentas);
@@ -88,6 +91,7 @@ public final class Aplicacion implements AutoCloseable {
 
     @Override
     public void close() {
+        orm.close();
         db.close();
     }
 }

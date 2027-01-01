@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import javax.sql.DataSource;
 
 /**
  * Acceso a datos sobre H2 con transacciones por hilo.
@@ -37,6 +38,10 @@ public final class Db implements AutoCloseable {
     public Db(String url) {
         this.pool = JdbcConnectionPool.create(url, "sa", "");
         this.pool.setMaxConnections(25);
+    }
+
+    public DataSource dataSource() {
+        return pool;
     }
 
     public <T> T transaccion(Supplier<T> trabajo) {

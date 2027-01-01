@@ -19,6 +19,8 @@ linea de comandos.
 - Interfaz de escritorio JavaFX 27 con arquitectura MVVM: login, panel, navegacion
   lateral, dialogos y ViewModel con estado observable.
 - Interfaz web opcional sin dependencias externas (HTML/CSS/JS servidos por el propio jar).
+- Persistencia H2 con Ebean ORM para las entidades migradas y JDBC para el resto
+  del esquema, compartiendo el mismo pool de conexiones.
 
 ## Requisitos
 
@@ -194,6 +196,7 @@ La suite JUnit 5 cubre:
 - Depreciacion lineal, nomina con retenciones y acumulacion de vacaciones.
 - Conciliacion bancaria.
 - Cierre mensual y cierre anual completo.
+- Usuarios con Ebean ORM: creacion, autenticacion y cambio de clave.
 - Utilidades de la interfaz JavaFX (formato de fechas e importes).
 
 ## Estructura del proyecto
@@ -208,7 +211,8 @@ src/main/java/cu/ekonova/
   config/         Configuracion de la instalacion
   contabilidad/   Plan de cuentas, comprobantes, mayor, periodos
   core/           Dinero, usuario, parametros, errores de negocio
-  db/             Acceso H2 y esquema
+  db/             Acceso H2, contexto Ebean y esquema
+  db/entity/      Entidades ORM de Ebean
   facturacion/    Facturas y pedidos
   inventario/     Almacenes, productos y movimientos
   nomina/         Trabajadores, nominas y vacaciones

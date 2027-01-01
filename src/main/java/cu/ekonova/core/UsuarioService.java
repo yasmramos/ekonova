@@ -1,19 +1,18 @@
 package cu.ekonova.core;
 
-import cu.ekonova.db.Db;
+import cu.ekonova.db.entity.UsuarioEntity;
+import io.ebean.Database;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
- * Autenticacion y administracion de usuarios (monousuario y multiusuario con
- * roles).
+ * Autenticacion y administracion de usuarios usando Ebean ORM.
  */
 public final class UsuarioService {
 
-    private final Db db;
+    private final Database db;
 
-    public UsuarioService(Db db) {
+    public UsuarioService(Database db) {
         this.db = db;
     }
 
@@ -21,21 +20,20 @@ public final class UsuarioService {
         if (login == null || clave == null) {
             throw new ReglaNegocioException("Debe indicar usuario y clave");
         }
-        record Fila(String login, String nombre, String rol, String hash, boolean activo) {
-
-        }
-        Optional<Fila> fila = db.uno("SELECT login, nombre, rol, clave_hash, activo FROM usuario WHERE login = ?",
-                rs -> new Fila(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getBoolean(5)), login.trim());
-        if (fila.isEmpty() || !fila.get().activo() || !Seguridad.verificar(clave, fila.get().hash())) {
+        UsuarioEntity fila = buscar(login);
+        if (fila == null || !fila.isActivo() || !Seguridad.verificar(clave, fila.getClaveHash())) {
             throw new ReglaNegocioException("Usuario o clave incorrectos");
         }
-        return new Usuario(fila.get().login(), fila.get().nombre(), fila.get().rol());
+        return aUsuario(fila);
     }
 
     public List<Usuario> listar() {
-        return db.lista("SELECT login, nombre, rol FROM usuario ORDER BY login",
-                rs -> new Usuario(rs.getString(1), rs.getString(2), rs.getString(3)));
+        return db.find(UsuarioEntity.class)
+                .orderBy("login")
+                .findList()
+                .stream()
+                .map(UsuarioService::aUsuario)
+                .toList();
     }
 
     public void crear(Usuario actor, String login, String nombre, String rol, String clave) {
@@ -51,11 +49,10 @@ public final class UsuarioService {
         if (!List.of("ADMIN", "CONTADOR", "CONSULTA").contains(rol)) {
             throw new ReglaNegocioException("Rol no valido: use ADMIN, CONTADOR o CONSULTA");
         }
-        if (db.existe("SELECT COUNT(*) FROM usuario WHERE login = ?", login)) {
+        if (buscar(login) != null) {
             throw new ReglaNegocioException("Ya existe el usuario " + login);
         }
-        db.ejecutar("INSERT INTO usuario (login, nombre, rol, clave_hash, activo) VALUES (?,?,?,?,TRUE)",
-                login, nombre, rol, Seguridad.hash(clave));
+        db.save(new UsuarioEntity(login, nombre, rol, Seguridad.hash(clave), true));
     }
 
     public void cambiarClave(Usuario actor, String login, String claveNueva) {
@@ -65,6 +62,22 @@ public final class UsuarioService {
         if (claveNueva == null || claveNueva.length() < 6) {
             throw new ReglaNegocioException("La clave debe tener al menos 6 caracteres");
         }
-        db.ejecutar("UPDATE usuario SET clave_hash = ? WHERE login = ?", Seguridad.hash(claveNueva), login);
+        UsuarioEntity fila = buscar(login);
+        if (fila == null) {
+            throw new ReglaNegocioException("No existe el usuario " + login);
+        }
+        fila.setClaveHash(Seguridad.hash(claveNueva));
+        db.update(fila);
+    }
+
+    private UsuarioEntity buscar(String login) {
+        return db.find(UsuarioEntity.class)
+                .where()
+                .eq("login", login.trim())
+                .findOne();
+    }
+
+    private static Usuario aUsuario(UsuarioEntity fila) {
+        return new Usuario(fila.getLogin(), fila.getNombre(), fila.getRol());
     }
 }
