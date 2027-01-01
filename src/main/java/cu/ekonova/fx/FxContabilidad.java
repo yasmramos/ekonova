@@ -109,7 +109,7 @@ public final class FxContabilidad {
         HBox filtros = FxUtil.barra(new Label("Mes"), mes, new Label("Estado"), estado, filtro,
                 FxUtil.espacio());
         VBox top = new VBox(8,
-                FxUtil.h1("Libro de comprobantes"),
+                FxUtil.h1("Comprobantes de Operaciones"),
                 FxUtil.muted("Partida doble, multimoneda y control de cuadre. Solo los comprobantes posteados pasan al Mayor."),
                 filtros, FxUtil.acciones(nuevo, ver, postear, eliminar));
         VBox centro = FxUtil.tarjeta(null, tabla);
