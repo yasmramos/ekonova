@@ -5,6 +5,12 @@ import cu.ekonova.caja.CajaService;
 import cu.ekonova.cobros.CobrosService;
 import cu.ekonova.contabilidad.Cuenta;
 import cu.ekonova.facturacion.FacturacionService;
+import cu.ekonova.fx.viewmodel.ActivosViewModel;
+import cu.ekonova.fx.viewmodel.CajaViewModel;
+import cu.ekonova.fx.viewmodel.CobrosViewModel;
+import cu.ekonova.fx.viewmodel.FacturacionViewModel;
+import cu.ekonova.fx.viewmodel.InventarioViewModel;
+import cu.ekonova.fx.viewmodel.NominasViewModel;
 import cu.ekonova.inventario.InventarioService;
 import cu.ekonova.nomina.NominaService;
 import javafx.geometry.Insets;
@@ -77,11 +83,12 @@ public final class FxModulos {
     public static Parent caja(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
-        ComboBox<CajaService.CuentaBanco> cuentas = FxUtil.combo(ctx.app().caja.cuentas());
+        CajaViewModel viewModel = new CajaViewModel(ctx.app(), ctx.usuario(), ctx.periodo(), shell);
+        FxUtil.mensajes(viewModel);
+        ComboBox<CajaService.CuentaBanco> cuentas = FxUtil.combo(viewModel.cuentas());
         cuentas.setConverter(converter(c -> c.banco() + " " + c.numero() + " (" + c.moneda() + ")"));
-        if (!cuentas.getItems().isEmpty()) {
-            cuentas.setValue(cuentas.getItems().get(0));
-        }
+        cuentas.setValue(viewModel.cuentaProperty().get());
+        cuentas.valueProperty().bindBidirectional(viewModel.cuentaProperty());
         TableView<CajaService.MovimientoBanco> tabla = FxUtil.tabla(
                 FxUtil.col("Fecha", m -> FxUtil.fechaTexto(m.fecha()), 110),
                 FxUtil.col("Referencia", CajaService.MovimientoBanco::referencia, 150),
@@ -89,35 +96,25 @@ public final class FxModulos {
                 FxUtil.col("Tipo", CajaService.MovimientoBanco::tipo, 100),
                 FxUtil.colNum("Importe", m -> FxUtil.money(m.importe()), 140),
                 FxUtil.col("Conciliado", m -> m.conciliado() ? "Si" : "No", 100));
+        tabla.setItems(viewModel.movimientos());
 
-        Runnable cargar = () -> {
-            CajaService.CuentaBanco c = cuentas.getValue();
-            if (c == null) {
-                tabla.getItems().clear();
-                return;
-            }
-            tabla.getItems().setAll(ctx.app().caja.movimientos(c.id(),
-                    ctx.periodo().inicio(), ctx.periodo().fin()));
-        };
-        cuentas.valueProperty().addListener((o, a, b) -> cargar.run());
-
-        var nueva = FxUtil.boton("Nueva cuenta", () -> nuevaCuenta(ctx, shell));
+        var nueva = FxUtil.boton("Nueva cuenta", () -> nuevaCuenta(ctx, viewModel));
         var movimiento = FxUtil.boton("Registrar movimiento", () -> {
             if (cuentas.getValue() == null) {
                 FxUtil.info("Seleccione una cuenta bancaria.");
                 return;
             }
-            nuevoMovimiento(ctx, cuentas.getValue(), cargar);
+            nuevoMovimiento(ctx, viewModel, cuentas.getValue());
         });
         var conciliar = FxUtil.botonSec("Conciliar", () -> {
             if (cuentas.getValue() == null) {
                 FxUtil.info("Seleccione una cuenta bancaria.");
                 return;
             }
-            conciliar(ctx, cuentas.getValue(), cargar);
+            conciliar(ctx, viewModel, cuentas.getValue());
         });
         var flujo = FxUtil.botonSec("Flujo de caja", () -> FxUtil.reporte("Flujo de caja",
-                ctx.app().caja.flujoCaja(ctx.periodo().inicio(), ctx.periodo().fin())));
+                viewModel.flujoCaja()));
 
         VBox top = new VBox(10, FxUtil.h1("Efectivo, caja y banco"),
                 FxUtil.muted("Cuentas bancarias, movimientos, conciliacion y flujo del periodo."),
@@ -128,11 +125,10 @@ public final class FxModulos {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevaCuenta(FxContext ctx, FxShell shell) {
+    private static void nuevaCuenta(FxContext ctx, CajaViewModel viewModel) {
         TextField banco = FxUtil.texto("Banco");
         TextField numero = FxUtil.texto("Numero de cuenta");
         ComboBox<String> moneda = FxUtil.combo(List.of("CUP", "USD", "MLC"));
@@ -144,14 +140,11 @@ public final class FxModulos {
                 FxUtil.campo("Moneda", moneda), FxUtil.campo("Cuenta contable", cuenta),
                 FxUtil.campo("Saldo inicial", saldo));
         caja.setPrefWidth(430);
-        dialogo("Nueva cuenta bancaria", caja, "Crear", () -> {
-            ctx.app().caja.crearCuenta(ctx.usuario(), banco.getText(), numero.getText(), moneda.getValue(),
-                    cuenta.getValue().codigo(), FxUtil.decimal(saldo.getText()));
-            shell.recargar();
-        });
+        dialogo("Nueva cuenta bancaria", caja, "Crear", () -> viewModel.crearCuenta(banco.getText(),
+                numero.getText(), moneda.getValue(), cuenta.getValue().codigo(), FxUtil.decimal(saldo.getText())));
     }
 
-    private static void nuevoMovimiento(FxContext ctx, CajaService.CuentaBanco cuenta, Runnable cargar) {
+    private static void nuevoMovimiento(FxContext ctx, CajaViewModel viewModel, CajaService.CuentaBanco cuenta) {
         DatePicker fecha = FxUtil.fecha(LocalDate.now());
         TextField referencia = FxUtil.texto("Referencia");
         TextField descripcion = FxUtil.texto("Descripcion");
@@ -163,18 +156,13 @@ public final class FxModulos {
                 FxUtil.campo("Descripcion", descripcion), FxUtil.campo("Tipo", tipo),
                 FxUtil.campo("Importe", importe), FxUtil.campo("Contrapartida", contrapartida));
         caja.setPrefWidth(440);
-        dialogo("Registrar movimiento", caja, "Registrar", () -> {
-            ctx.app().caja.registrarMovimiento(ctx.usuario(), cuenta.id(), fecha.getValue(),
-                    referencia.getText(), descripcion.getText(), tipo.getValue(),
-                    FxUtil.decimal(importe.getText()), contrapartida.getValue().codigo());
-            cargar.run();
-        });
+        dialogo("Registrar movimiento", caja, "Registrar", () -> viewModel.registrarMovimiento(cuenta,
+                fecha.getValue(), referencia.getText(), descripcion.getText(), tipo.getValue(),
+                FxUtil.decimal(importe.getText()), contrapartida.getValue().codigo()));
     }
 
-    private static void conciliar(FxContext ctx, CajaService.CuentaBanco cuenta, Runnable cargar) {
-        List<CajaService.MovimientoBanco> pendientes = ctx.app().caja.movimientos(cuenta.id(),
-                ctx.periodo().inicio(), ctx.periodo().fin()).stream()
-                .filter(m -> !m.conciliado()).toList();
+    private static void conciliar(FxContext ctx, CajaViewModel viewModel, CajaService.CuentaBanco cuenta) {
+        List<CajaService.MovimientoBanco> pendientes = viewModel.pendientes(cuenta);
         VBox lista = new VBox(6);
         List<CheckBox> checks = new ArrayList<>();
         for (CajaService.MovimientoBanco m : pendientes) {
@@ -198,11 +186,10 @@ public final class FxModulos {
         dialogo("Conciliacion bancaria", caja, "Conciliar", () -> {
             List<Long> ids = checks.stream().filter(CheckBox::isSelected)
                     .map(c -> (Long) c.getUserData()).toList();
-            CajaService.Conciliacion r = ctx.app().caja.conciliar(ctx.usuario(), cuenta.id(),
-                    LocalDate.now(), FxUtil.decimal(saldo.getText()), ids);
+            CajaService.Conciliacion r = viewModel.conciliar(cuenta, LocalDate.now(),
+                    FxUtil.decimal(saldo.getText()), ids);
             FxUtil.info("Conciliacion " + r.estado() + "\nBanco: " + FxUtil.money(r.saldoBanco())
                     + "\nLibros: " + FxUtil.money(r.saldoLibros()));
-            cargar.run();
         });
     }
 
@@ -210,6 +197,8 @@ public final class FxModulos {
     public static Parent inventario(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        InventarioViewModel viewModel = new InventarioViewModel(ctx.app(), ctx.usuario(), shell);
+        FxUtil.mensajes(viewModel);
         TableView<InventarioService.Producto> tabla = FxUtil.tabla(
                 FxUtil.col("Codigo", InventarioService.Producto::codigo, 100),
                 FxUtil.col("Producto", InventarioService.Producto::nombre, 330),
@@ -218,23 +207,20 @@ public final class FxModulos {
                 FxUtil.colNum("Existencia", p -> p.existencia().toPlainString(), 110),
                 FxUtil.colNum("Precio", p -> FxUtil.money(p.precioUnitario()), 120),
                 FxUtil.colNum("Importe", p -> FxUtil.money(p.importe()), 140));
-        Runnable cargar = () -> tabla.getItems().setAll(ctx.app().inventario.productos());
+        tabla.setItems(viewModel.productos());
 
         var almacen = FxUtil.boton("Nuevo almacen", () -> {
             TextField codigo = FxUtil.texto("Codigo");
             TextField nombre = FxUtil.texto("Nombre");
             VBox caja = new VBox(10, FxUtil.campo("Codigo", codigo), FxUtil.campo("Nombre", nombre));
             caja.setPrefWidth(420);
-            dialogo("Nuevo almacen", caja, "Crear", () -> {
-                ctx.app().inventario.crearAlmacen(ctx.usuario(), codigo.getText(), nombre.getText());
-                shell.recargar();
-            });
+            dialogo("Nuevo almacen", caja, "Crear",
+                    () -> viewModel.crearAlmacen(codigo.getText(), nombre.getText()));
         });
-        var producto = FxUtil.boton("Nuevo producto", () -> nuevoProducto(ctx, shell));
-        var movimiento = FxUtil.boton("Registrar movimiento", () -> movimientoInventario(ctx, cargar));
+        var producto = FxUtil.boton("Nuevo producto", () -> nuevoProducto(ctx, viewModel));
+        var movimiento = FxUtil.boton("Registrar movimiento", () -> movimientoInventario(ctx, viewModel));
         var cerrarApertura = FxUtil.botonSec("Cerrar apertura de almacen", () -> {
-            List<InventarioService.Almacen> abiertos = ctx.app().inventario.almacenes().stream()
-                    .filter(a -> "EN_APERTURA".equals(a.estado())).toList();
+            List<InventarioService.Almacen> abiertos = viewModel.almacenesEnApertura();
             if (abiertos.isEmpty()) {
                 FxUtil.info("No hay almacenes en apertura.");
                 return;
@@ -244,15 +230,13 @@ public final class FxModulos {
             combo.setValue(abiertos.get(0));
             VBox caja = new VBox(10, FxUtil.campo("Almacen", combo));
             caja.setPrefWidth(420);
-            dialogo("Cerrar apertura", caja, "Cerrar", () -> {
-                ctx.app().inventario.cerrarAperturaAlmacen(ctx.usuario(), combo.getValue().codigo());
-                shell.recargar();
-            });
+            dialogo("Cerrar apertura", caja, "Cerrar",
+                    () -> viewModel.cerrarApertura(combo.getValue().codigo()));
         });
         var reporte = FxUtil.botonSec("Reporte de productos", () -> FxUtil.reporte("Inventario",
-                ctx.app().inventario.reporteProductos()));
+                viewModel.reporteProductos()));
         var saldos = FxUtil.botonSec("Saldos", () -> FxUtil.reporte("Saldos de inventario",
-                ctx.app().inventario.reporteSaldos()));
+                viewModel.reporteSaldos()));
 
         VBox top = new VBox(10, FxUtil.h1("Inventarios"),
                 FxUtil.muted("Almacenes, productos, existencias por costo promedio y movimientos."),
@@ -262,13 +246,11 @@ public final class FxModulos {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevoProducto(FxContext ctx, FxShell shell) {
-        List<InventarioService.Almacen> abiertos = ctx.app().inventario.almacenes().stream()
-                .filter(a -> "EN_APERTURA".equals(a.estado())).toList();
+    private static void nuevoProducto(FxContext ctx, InventarioViewModel viewModel) {
+        List<InventarioService.Almacen> abiertos = viewModel.almacenesEnApertura();
         if (abiertos.isEmpty()) {
             FxUtil.info("Cree un almacen nuevo para registrar productos en apertura.");
             return;
@@ -289,17 +271,13 @@ public final class FxModulos {
                 FxUtil.campo("Cuenta de inventario", cuenta), FxUtil.campo("Existencia inicial", cantidad),
                 FxUtil.campo("Importe inicial", importe));
         caja.setPrefWidth(440);
-        dialogo("Nuevo producto", caja, "Crear", () -> {
-            ctx.app().inventario.crearProducto(ctx.usuario(), codigo.getText(), nombre.getText(),
-                    unidad.getText(), almacen.getValue().codigo(), cuenta.getValue().codigo());
-            ctx.app().inventario.abrirProducto(ctx.usuario(), codigo.getText(),
-                    FxUtil.decimal(cantidad.getText()), FxUtil.decimal(importe.getText()));
-            shell.recargar();
-        });
+        dialogo("Nuevo producto", caja, "Crear", () -> viewModel.crearProducto(codigo.getText(),
+                nombre.getText(), unidad.getText(), almacen.getValue().codigo(), cuenta.getValue().codigo(),
+                FxUtil.decimal(cantidad.getText()), FxUtil.decimal(importe.getText())));
     }
 
-    private static void movimientoInventario(FxContext ctx, Runnable cargar) {
-        List<InventarioService.Producto> productos = ctx.app().inventario.productos();
+    private static void movimientoInventario(FxContext ctx, InventarioViewModel viewModel) {
+        List<InventarioService.Producto> productos = viewModel.productos();
         if (productos.isEmpty()) {
             FxUtil.info("No hay productos registrados.");
             return;
@@ -321,22 +299,18 @@ public final class FxModulos {
                 FxUtil.campo("Cantidad", cantidad), FxUtil.campo("Importe (entrada)", importe),
                 FxUtil.campo("Contrapartida", contrapartida));
         caja.setPrefWidth(460);
-        dialogo("Movimiento de inventario", caja, "Registrar", () -> {
-            InventarioService.Producto p = producto.getValue();
-            var lote = ctx.app().inventario.capturarLote(ctx.usuario(), tipo.getValue(), fecha.getValue(),
-                    List.of(new InventarioService.EntradaMovimiento(p.almacen(), p.codigo(), documento.getText(),
-                            1, FxUtil.decimal(cantidad.getText()), FxUtil.decimal(importe.getText()), null,
-                            null, contrapartida.getValue().codigo())));
-            ctx.app().inventario.postearLote(ctx.usuario(), lote);
-            FxUtil.info("Movimiento posteado correctamente.");
-            cargar.run();
-        });
+        dialogo("Movimiento de inventario", caja, "Registrar", () -> viewModel.registrarMovimiento(
+                producto.getValue(), tipo.getValue(), fecha.getValue(), documento.getText(),
+                FxUtil.decimal(cantidad.getText()), FxUtil.decimal(importe.getText()),
+                contrapartida.getValue().codigo()));
     }
 
     // ------------------------------------------------------------ facturacion
     public static Parent facturacion(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        FacturacionViewModel viewModel = new FacturacionViewModel(ctx.app(), ctx.usuario(), ctx.periodo(), shell);
+        FxUtil.mensajes(viewModel);
         TableView<FacturacionService.Factura> facturas = FxUtil.tabla(
                 FxUtil.col("No.", f -> String.valueOf(f.numero()), 70),
                 FxUtil.col("Cliente", FacturacionService.Factura::cliente, 100),
@@ -352,25 +326,17 @@ public final class FxModulos {
                 FxUtil.col("Fecha", p -> FxUtil.fechaTexto(p.fecha()), 110),
                 FxUtil.col("Estado", FacturacionService.Pedido::estado, 110),
                 FxUtil.colNum("Total", p -> FxUtil.money(p.total()), 130));
-        Runnable cargar = () -> {
-            facturas.getItems().setAll(ctx.app().facturacion.facturas(ctx.periodo().inicio(),
-                    ctx.periodo().fin(), null));
-            pedidos.getItems().setAll(ctx.app().facturacion.pedidosPendientes());
-        };
-        var nueva = FxUtil.boton("Emitir factura", () -> nuevaFactura(ctx, shell));
-        var pedido = FxUtil.botonSec("Nuevo pedido", () -> nuevoPedido(ctx, shell));
+        facturas.setItems(viewModel.facturas());
+        pedidos.setItems(viewModel.pedidos());
+        var nueva = FxUtil.boton("Emitir factura", () -> nuevaFactura(ctx, viewModel));
+        var pedido = FxUtil.botonSec("Nuevo pedido", () -> nuevoPedido(ctx, viewModel));
         var facturarPedido = FxUtil.botonSec("Facturar pedido", () -> {
             FacturacionService.Pedido p = pedidos.getSelectionModel().getSelectedItem();
             if (p == null) {
                 FxUtil.info("Seleccione un pedido pendiente.");
                 return;
             }
-            FxUtil.ejecutar(() -> {
-                var f = ctx.app().facturacion.facturarPedido(ctx.usuario(), p.id(), LocalDate.now(),
-                        LocalDate.now().plusDays(30));
-                FxUtil.info("Pedido facturado como factura " + f.numero() + ".");
-                shell.recargar();
-            });
+            FxUtil.ejecutar(() -> viewModel.facturarPedido(p));
         });
         var cancelar = FxUtil.botonPeligro("Cancelar factura", () -> {
             FacturacionService.Factura f = facturas.getSelectionModel().getSelectedItem();
@@ -382,15 +348,12 @@ public final class FxModulos {
             if (motivo.isEmpty()) {
                 return;
             }
-            FxUtil.ejecutar(() -> {
-                ctx.app().facturacion.cancelar(ctx.usuario(), f.id(), motivo.get());
-                shell.recargar();
-            });
+            FxUtil.ejecutar(() -> viewModel.cancelar(f, motivo.get()));
         });
         var vencimientos = FxUtil.botonSec("Vencimientos", () -> FxUtil.reporte("Vencimientos",
-                ctx.app().facturacion.reporteVencimientos(LocalDate.now())));
+                viewModel.vencimientos()));
         var relacion = FxUtil.botonSec("Relacion de facturas", () -> FxUtil.reporte("Facturas",
-                ctx.app().facturacion.reporteFacturas(ctx.periodo().inicio(), ctx.periodo().fin(), null)));
+                viewModel.relacion()));
 
         VBox top = new VBox(10, FxUtil.h1("Facturacion"),
                 FxUtil.muted("Facturas, pedidos y control de vencimientos."),
@@ -403,11 +366,10 @@ public final class FxModulos {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevaFactura(FxContext ctx, FxShell shell) {
+    private static void nuevaFactura(FxContext ctx, FacturacionViewModel viewModel) {
         List<CobrosService.Tercero> clientes = ctx.app().cobros.terceros("CLIENTE");
         if (clientes.isEmpty()) {
             FxUtil.info("No hay clientes registrados.");
@@ -424,15 +386,11 @@ public final class FxModulos {
                 FxUtil.campo("Vencimiento", vencimiento), FxUtil.campo("Descuento %", descuento)),
                 lineas);
         caja.setPrefWidth(980);
-        dialogo("Emitir factura", caja, "Emitir", () -> {
-            var f = ctx.app().facturacion.emitir(ctx.usuario(), cliente.getValue().codigo(), fecha.getValue(),
-                    vencimiento.getValue(), lineas.lineas(), FxUtil.decimal(descuento.getText()));
-            FxUtil.info("Factura " + f.numero() + " emitida por " + FxUtil.money(f.total()) + " CUP.");
-            shell.recargar();
-        });
+        dialogo("Emitir factura", caja, "Emitir", () -> viewModel.emitir(cliente.getValue().codigo(),
+                fecha.getValue(), vencimiento.getValue(), lineas.lineas(), FxUtil.decimal(descuento.getText())));
     }
 
-    private static void nuevoPedido(FxContext ctx, FxShell shell) {
+    private static void nuevoPedido(FxContext ctx, FacturacionViewModel viewModel) {
         List<CobrosService.Tercero> clientes = ctx.app().cobros.terceros("CLIENTE");
         if (clientes.isEmpty()) {
             FxUtil.info("No hay clientes registrados.");
@@ -446,22 +404,22 @@ public final class FxModulos {
         VBox caja = new VBox(12, new HBox(10, FxUtil.campo("Cliente", cliente), FxUtil.campo("Fecha", fecha)),
                 lineas);
         caja.setPrefWidth(980);
-        dialogo("Nuevo pedido", caja, "Crear", () -> {
-            long id = ctx.app().facturacion.crearPedido(ctx.usuario(), cliente.getValue().codigo(),
-                    fecha.getValue(), lineas.lineas());
-            FxUtil.info("Pedido " + id + " creado.");
-            shell.recargar();
-        });
+        dialogo("Nuevo pedido", caja, "Crear", () -> viewModel.crearPedido(cliente.getValue().codigo(),
+                fecha.getValue(), lineas.lineas()));
     }
 
     // ------------------------------------------------------------ cobros
     public static Parent cobros(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        CobrosViewModel viewModel = new CobrosViewModel(ctx.app(), ctx.usuario(), ctx.periodo(), shell);
+        FxUtil.mensajes(viewModel);
         ComboBox<String> tipo = FxUtil.combo(List.of("CXC", "CXP"));
-        tipo.setValue("CXC");
+        tipo.setValue(viewModel.tipoProperty().get());
+        tipo.valueProperty().bindBidirectional(viewModel.tipoProperty());
         CheckBox pendientes = new CheckBox("Solo pendientes");
-        pendientes.setSelected(true);
+        pendientes.setSelected(viewModel.soloPendientesProperty().get());
+        pendientes.selectedProperty().bindBidirectional(viewModel.soloPendientesProperty());
         TableView<CobrosService.Documento> tabla = FxUtil.tabla(
                 FxUtil.col("Tipo", CobrosService.Documento::tipo, 70),
                 FxUtil.col("Tercero", CobrosService.Documento::tercero, 110),
@@ -471,33 +429,30 @@ public final class FxModulos {
                 FxUtil.colNum("Importe", d -> FxUtil.money(d.importe()), 120),
                 FxUtil.colNum("Pendiente", d -> FxUtil.money(d.pendiente()), 120),
                 FxUtil.col("Moneda", CobrosService.Documento::moneda, 80));
-        Runnable cargar = () -> tabla.getItems().setAll(ctx.app().cobros.documentos(tipo.getValue(), null,
-                pendientes.isSelected()));
-        tipo.valueProperty().addListener((o, a, b) -> cargar.run());
-        pendientes.selectedProperty().addListener((o, a, b) -> cargar.run());
+        tabla.setItems(viewModel.documentos());
 
-        var cxc = FxUtil.boton("Nueva CxC", () -> nuevoDocumento(ctx, shell, "CXC"));
-        var cxp = FxUtil.boton("Nueva CxP", () -> nuevoDocumento(ctx, shell, "CXP"));
+        var cxc = FxUtil.boton("Nueva CxC", () -> nuevoDocumento(ctx, viewModel, "CXC"));
+        var cxp = FxUtil.boton("Nueva CxP", () -> nuevoDocumento(ctx, viewModel, "CXP"));
         var cobrar = FxUtil.boton("Cobrar / Pagar", () -> {
             CobrosService.Documento d = tabla.getSelectionModel().getSelectedItem();
             if (d == null) {
                 FxUtil.info("Seleccione un documento.");
                 return;
             }
-            cobrarPagar(ctx, d, shell);
+            cobrarPagar(ctx, viewModel, d);
         });
         var edades = FxUtil.botonSec("Analisis de edades", () -> FxUtil.reporte("Edades",
-                ctx.app().cobros.reporteEdades(tipo.getValue(), LocalDate.now())));
+                viewModel.edades()));
         var submayor = FxUtil.botonSec("Submayor", () -> {
             CobrosService.Documento d = tabla.getSelectionModel().getSelectedItem();
             if (d == null) {
                 FxUtil.info("Seleccione un documento.");
                 return;
             }
-            FxUtil.reporte("Submayor de " + d.tercero(), ctx.app().cobros.submayor(d.tercero()));
+            FxUtil.reporte("Submayor de " + d.tercero(), viewModel.submayor(d));
         });
         var registro = FxUtil.botonSec("Registro de operaciones", () -> FxUtil.reporte("Operaciones",
-                ctx.app().cobros.registroOperaciones(tipo.getValue(), ctx.periodo().inicio(), ctx.periodo().fin())));
+                viewModel.registroOperaciones()));
 
         VBox top = new VBox(10, FxUtil.h1("Cobros y pagos"),
                 FxUtil.muted("Cuentas por cobrar y por pagar, aplicaciones y analisis de antiguedad."),
@@ -508,12 +463,11 @@ public final class FxModulos {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevoDocumento(FxContext ctx, FxShell shell, String tipo) {
-        List<CobrosService.Tercero> terceros = ctx.app().cobros.terceros("CXC".equals(tipo) ? "CLIENTE" : "PROVEEDOR");
+    private static void nuevoDocumento(FxContext ctx, CobrosViewModel viewModel, String tipo) {
+        List<CobrosService.Tercero> terceros = viewModel.terceros("CXC".equals(tipo) ? "CLIENTE" : "PROVEEDOR");
         if (terceros.isEmpty()) {
             FxUtil.info("No hay terceros registrados para " + tipo + ".");
             return;
@@ -538,20 +492,19 @@ public final class FxModulos {
         caja.setPrefWidth(440);
         dialogo("Nueva " + tipo, caja, "Registrar", () -> {
             if ("CXC".equals(tipo)) {
-                ctx.app().cobros.registrarCxC(ctx.usuario(), tercero.getValue().codigo(), documento.getText(),
+                viewModel.registrarCxC(tercero.getValue().codigo(), documento.getText(),
                         fecha.getValue(), vencimiento.getValue(), FxUtil.decimal(importe.getText()),
                         moneda.getValue());
             } else {
-                ctx.app().cobros.registrarCxP(ctx.usuario(), tercero.getValue().codigo(), documento.getText(),
+                viewModel.registrarCxP(tercero.getValue().codigo(), documento.getText(),
                         fecha.getValue(), vencimiento.getValue(), FxUtil.decimal(importe.getText()),
                         moneda.getValue(), gasto.getValue().codigo());
             }
-            shell.recargar();
         });
     }
 
-    private static void cobrarPagar(FxContext ctx, CobrosService.Documento d, FxShell shell) {
-        List<CajaService.CuentaBanco> bancos = ctx.app().caja.cuentas();
+    private static void cobrarPagar(FxContext ctx, CobrosViewModel viewModel, CobrosService.Documento d) {
+        List<CajaService.CuentaBanco> bancos = viewModel.cuentasBanco();
         if (bancos.isEmpty()) {
             FxUtil.info("Registre una cuenta bancaria antes de cobrar o pagar.");
             return;
@@ -569,16 +522,11 @@ public final class FxModulos {
         caja.setPrefWidth(440);
         dialogo("CXC".equals(d.tipo()) ? "Registrar cobro" : "Registrar pago", caja, "Aplicar", () -> {
             BigDecimal valor = FxUtil.decimal(importe.getText());
-            var aplicacion = List.of(new CobrosService.Aplicacion(d.id(), valor));
             if ("CXC".equals(d.tipo())) {
-                ctx.app().cobros.cobrar(ctx.usuario(), d.tercero(), d.documento(), fecha.getValue(), valor,
-                        banco.getValue().cuentaContable(), aplicacion);
+                viewModel.cobrar(d, fecha.getValue(), valor, banco.getValue().cuentaContable());
             } else {
-                ctx.app().cobros.pagar(ctx.usuario(), d.tercero(), d.documento(), fecha.getValue(), valor,
-                        banco.getValue().cuentaContable(), aplicacion);
+                viewModel.pagar(d, fecha.getValue(), valor, banco.getValue().cuentaContable());
             }
-            FxUtil.info("Operacion registrada correctamente.");
-            shell.recargar();
         });
     }
 
@@ -586,6 +534,8 @@ public final class FxModulos {
     public static Parent activos(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        ActivosViewModel viewModel = new ActivosViewModel(ctx.app(), ctx.usuario(), ctx.periodo());
+        FxUtil.mensajes(viewModel);
         TableView<ActivosService.Activo> tabla = FxUtil.tabla(
                 FxUtil.col("Inventario", ActivosService.Activo::inventario, 110),
                 FxUtil.col("Descripcion", ActivosService.Activo::descripcion, 320),
@@ -594,24 +544,20 @@ public final class FxModulos {
                 FxUtil.colNum("Depreciacion", a -> FxUtil.money(a.depreciacionAcum()), 130),
                 FxUtil.colNum("Valor neto", a -> FxUtil.money(a.valorNeto()), 130),
                 FxUtil.col("Estado", ActivosService.Activo::estado, 100));
-        Runnable cargar = () -> tabla.getItems().setAll(ctx.app().activos.activos());
-        var nuevo = FxUtil.boton("Cargar activo", () -> nuevoActivo(ctx, shell));
+        tabla.setItems(viewModel.activos());
+        var nuevo = FxUtil.boton("Cargar activo", () -> nuevoActivo(ctx, viewModel));
         var depreciar = FxUtil.boton("Depreciar periodo", () -> {
             if (!FxUtil.confirmar("Calcular y contabilizar la depreciacion de " + ctx.periodo().descripcion() + "?")) {
                 return;
             }
-            FxUtil.ejecutar(() -> {
-                var c = ctx.app().activos.depreciar(ctx.usuario(), ctx.ejercicio(), ctx.mes());
-                FxUtil.info("Depreciacion contabilizada con el comprobante " + c.numeroTexto() + ".");
-                cargar.run();
-            });
+            FxUtil.ejecutar(viewModel::depreciar);
         });
         var consecutivo = FxUtil.botonSec("Consecutivo", () -> FxUtil.reporte("Activos fijos",
-                ctx.app().activos.consecutivo()));
+                viewModel.consecutivo()));
         var saldos = FxUtil.botonSec("Saldos", () -> FxUtil.reporte("Saldos de activos",
-                ctx.app().activos.saldos()));
+                viewModel.saldos()));
         var areas = FxUtil.botonSec("Por area", () -> FxUtil.reporte("Activos por area",
-                ctx.app().activos.porArea()));
+                viewModel.porArea()));
 
         VBox top = new VBox(10, FxUtil.h1("Activos fijos tangibles"),
                 FxUtil.muted("Fichas, depreciacion lineal y reportes por area."),
@@ -621,11 +567,10 @@ public final class FxModulos {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevoActivo(FxContext ctx, FxShell shell) {
+    private static void nuevoActivo(FxContext ctx, ActivosViewModel viewModel) {
         TextField inventario = FxUtil.texto("Numero de inventario");
         TextField descripcion = FxUtil.texto("Descripcion");
         TextField area = FxUtil.texto("Area");
@@ -646,19 +591,19 @@ public final class FxModulos {
                 FxUtil.campo("Valor residual", residual), FxUtil.campo("Vida util (meses)", vida),
                 FxUtil.campo("Fecha de alta", alta), FxUtil.campo("Tipo", tipo));
         caja.setPrefWidth(460);
-        dialogo("Cargar activo fijo", caja, "Cargar", () -> {
-            ctx.app().activos.cargar(ctx.usuario(), inventario.getText(), descripcion.getText(), area.getText(),
-                    cuenta.getValue().codigo(), FxUtil.decimal(valor.getText()),
-                    FxUtil.decimal(residual.getText()), Integer.parseInt(vida.getText().trim()),
-                    alta.getValue(), tipo.getValue(), depreciacion.getValue().codigo());
-            shell.recargar();
-        });
+        dialogo("Cargar activo fijo", caja, "Cargar", () -> viewModel.cargarActivo(inventario.getText(),
+                descripcion.getText(), area.getText(), cuenta.getValue().codigo(),
+                FxUtil.decimal(valor.getText()), FxUtil.decimal(residual.getText()),
+                Integer.parseInt(vida.getText().trim()), alta.getValue(), tipo.getValue(),
+                depreciacion.getValue().codigo()));
     }
 
     // ------------------------------------------------------------ nominas
     public static Parent nominas(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        NominasViewModel viewModel = new NominasViewModel(ctx.app(), ctx.usuario(), ctx.periodo());
+        FxUtil.mensajes(viewModel);
         TableView<NominaService.Trabajador> trabajadores = FxUtil.tabla(
                 FxUtil.col("Codigo", NominaService.Trabajador::codigo, 100),
                 FxUtil.col("Nombre", NominaService.Trabajador::nombre, 320),
@@ -672,24 +617,22 @@ public final class FxModulos {
                 FxUtil.col("Fecha", n -> FxUtil.fechaTexto(n.fecha()), 110),
                 FxUtil.colNum("Total", n -> FxUtil.money(n.total()), 140),
                 FxUtil.col("Estado", NominaService.Nomina::estado, 110));
-        Runnable cargar = () -> {
-            trabajadores.getItems().setAll(ctx.app().nomina.trabajadores());
-            nominas.getItems().setAll(ctx.app().nomina.nominas(ctx.ejercicio(), ctx.mes()));
-        };
-        var nuevo = FxUtil.boton("Nuevo trabajador", () -> nuevoTrabajador(ctx, shell));
-        var calcular = FxUtil.boton("Calcular nomina", () -> calcularNomina(ctx, shell));
+        trabajadores.setItems(viewModel.trabajadores());
+        nominas.setItems(viewModel.nominas());
+        var nuevo = FxUtil.boton("Nuevo trabajador", () -> nuevoTrabajador(viewModel));
+        var calcular = FxUtil.boton("Calcular nomina", () -> calcularNomina(viewModel));
         var reporte = FxUtil.botonSec("Reporte de nomina", () -> {
             NominaService.Nomina n = nominas.getSelectionModel().getSelectedItem();
             if (n == null) {
                 FxUtil.info("Seleccione una nomina.");
                 return;
             }
-            FxUtil.reporte("Nomina " + n.id(), ctx.app().nomina.reporteNomina(n.id()));
+            FxUtil.reporte("Nomina " + n.id(), viewModel.reporteNomina(n));
         });
         var vacaciones = FxUtil.botonSec("Submayor de vacaciones", () -> FxUtil.reporte("Vacaciones",
-                ctx.app().nomina.submayorVacaciones()));
+                viewModel.submayorVacaciones()));
         var alerta = FxUtil.botonSec("Alerta 20 dias", () -> FxUtil.reporte("Alerta de vacaciones",
-                ctx.app().nomina.alerta20Dias()));
+                viewModel.alerta20Dias()));
 
         VBox top = new VBox(10, FxUtil.h1("Nominas"),
                 FxUtil.muted("Trabajadores, calculo de nomina, retenciones y vacaciones."),
@@ -702,11 +645,10 @@ public final class FxModulos {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevoTrabajador(FxContext ctx, FxShell shell) {
+    private static void nuevoTrabajador(NominasViewModel viewModel) {
         TextField codigo = FxUtil.texto("Codigo");
         TextField nombre = FxUtil.texto("Nombre");
         TextField salario = FxUtil.texto("0.00");
@@ -714,15 +656,12 @@ public final class FxModulos {
         VBox caja = new VBox(10, FxUtil.campo("Codigo", codigo), FxUtil.campo("Nombre", nombre),
                 FxUtil.campo("Salario base", salario), FxUtil.campo("Categoria", categoria));
         caja.setPrefWidth(420);
-        dialogo("Nuevo trabajador", caja, "Crear", () -> {
-            ctx.app().nomina.crearTrabajador(ctx.usuario(), codigo.getText(), nombre.getText(),
-                    FxUtil.decimal(salario.getText()), categoria.getText());
-            shell.recargar();
-        });
+        dialogo("Nuevo trabajador", caja, "Crear", () -> viewModel.crearTrabajador(codigo.getText(),
+                nombre.getText(), FxUtil.decimal(salario.getText()), categoria.getText()));
     }
 
-    private static void calcularNomina(FxContext ctx, FxShell shell) {
-        List<NominaService.Trabajador> trabajadores = ctx.app().nomina.trabajadores();
+    private static void calcularNomina(NominasViewModel viewModel) {
+        List<NominaService.Trabajador> trabajadores = viewModel.trabajadores();
         if (trabajadores.isEmpty()) {
             FxUtil.info("No hay trabajadores registrados.");
             return;
@@ -754,9 +693,7 @@ public final class FxModulos {
                 entradas.add(new NominaService.Entrada(trabajadores.get(i).codigo(),
                         FxUtil.decimal(dias.get(i).getText()), FxUtil.decimal(otros.get(i).getText())));
             }
-            var n = ctx.app().nomina.calcular(ctx.usuario(), tipo.getValue(), fecha.getValue(), entradas);
-            FxUtil.info("Nomina " + n.id() + " calculada por " + FxUtil.money(n.total()) + " CUP.");
-            shell.recargar();
+            viewModel.calcular(tipo.getValue(), fecha.getValue(), entradas);
         });
     }
 

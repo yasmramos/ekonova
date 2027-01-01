@@ -7,6 +7,12 @@ import cu.ekonova.contabilidad.Cuenta;
 import cu.ekonova.contabilidad.MayorService;
 import cu.ekonova.contabilidad.Moneda;
 import cu.ekonova.contabilidad.Periodo;
+import cu.ekonova.fx.viewmodel.AperturaViewModel;
+import cu.ekonova.fx.viewmodel.BalanceViewModel;
+import cu.ekonova.fx.viewmodel.CierresViewModel;
+import cu.ekonova.fx.viewmodel.ComprobantesViewModel;
+import cu.ekonova.fx.viewmodel.DatosComprobante;
+import cu.ekonova.fx.viewmodel.MayorViewModel;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBar;
@@ -40,6 +46,10 @@ public final class FxContabilidad {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
 
+        ComprobantesViewModel viewModel = new ComprobantesViewModel(ctx.app(), ctx.usuario(),
+                ctx.ejercicio(), ctx.mes(), () -> nuevoComprobante(ctx), FxUtil::confirmar, FxUtil.visor());
+        FxUtil.mensajes(viewModel);
+
         TableView<Comprobante> tabla = FxUtil.tabla(
                 FxUtil.col("No.", Comprobante::numeroTexto, 90),
                 FxUtil.col("Fecha", c -> FxUtil.fechaTexto(c.fecha()), 105),
@@ -50,63 +60,25 @@ public final class FxContabilidad {
                 FxUtil.colNum("Debe", c -> FxUtil.money(c.totalDebe()), 120),
                 FxUtil.colNum("Haber", c -> FxUtil.money(c.totalHaber()), 120),
                 FxUtil.col("Estado", Comprobante::estado, 120));
+        tabla.setItems(viewModel.comprobantes());
+        viewModel.seleccionadoProperty().bind(tabla.getSelectionModel().selectedItemProperty());
         tabla.setPrefHeight(500);
 
         ComboBox<Integer> mes = FxUtil.combo(IntStream.rangeClosed(1, 12).boxed().toList());
-        mes.setValue(ctx.mes());
+        mes.setValue(viewModel.mesProperty().get());
+        mes.valueProperty().bindBidirectional(viewModel.mesProperty().asObject());
         ComboBox<String> estado = FxUtil.combo(List.of("TODOS", "CUADRADO", "DESCUADRADO", "POSTEADO"));
-        estado.setValue("TODOS");
+        estado.setValue(viewModel.estadoProperty().get());
+        estado.valueProperty().bindBidirectional(viewModel.estadoProperty());
         TextField filtro = FxUtil.texto("Buscar documento o descripcion");
         filtro.setPrefWidth(300);
+        filtro.setText(viewModel.filtroProperty().get());
+        filtro.textProperty().bindBidirectional(viewModel.filtroProperty());
 
-        Runnable cargar = () -> {
-            String est = "TODOS".equals(estado.getValue()) ? null : estado.getValue();
-            List<Comprobante> lista = ctx.app().comprobantes.listar(ctx.ejercicio(), mes.getValue(), est);
-            String q = filtro.getText() == null ? "" : filtro.getText().trim().toLowerCase();
-            tabla.getItems().setAll(lista.stream().filter(c -> q.isEmpty()
-                    || c.documento().toLowerCase().contains(q)
-                    || c.descripcion().toLowerCase().contains(q)
-                    || c.numeroTexto().contains(q)).toList());
-        };
-        mes.valueProperty().addListener((o, a, b) -> cargar.run());
-        estado.valueProperty().addListener((o, a, b) -> cargar.run());
-        filtro.textProperty().addListener((o, a, b) -> cargar.run());
-
-        var nuevo = FxUtil.boton("Nuevo comprobante", () -> nuevoComprobante(ctx, cargar));
-        var ver = FxUtil.botonSec("Ver", () -> {
-            Comprobante c = tabla.getSelectionModel().getSelectedItem();
-            if (c == null) {
-                FxUtil.info("Seleccione un comprobante.");
-                return;
-            }
-            FxUtil.texto("Comprobante " + c.numeroTexto(), ctx.app().comprobantes.registroVisual(c));
-        });
-        var postear = FxUtil.botonSec("Postear", () -> {
-            Comprobante c = tabla.getSelectionModel().getSelectedItem();
-            if (c == null) {
-                FxUtil.info("Seleccione un comprobante.");
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                ctx.app().comprobantes.postear(ctx.usuario(), c.id());
-                cargar.run();
-                FxUtil.info("Comprobante " + c.numeroTexto() + " posteado al Mayor.");
-            });
-        });
-        var eliminar = FxUtil.botonPeligro("Eliminar", () -> {
-            Comprobante c = tabla.getSelectionModel().getSelectedItem();
-            if (c == null) {
-                FxUtil.info("Seleccione un comprobante.");
-                return;
-            }
-            if (!FxUtil.confirmar("Eliminar el comprobante " + c.numeroTexto() + "?")) {
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                ctx.app().comprobantes.eliminar(ctx.usuario(), c.id());
-                cargar.run();
-            });
-        });
+        var nuevo = FxUtil.boton("Nuevo comprobante", viewModel.nuevo());
+        var ver = FxUtil.botonSec("Ver", viewModel.ver());
+        var postear = FxUtil.botonSec("Postear", viewModel.postear());
+        var eliminar = FxUtil.botonPeligro("Eliminar", viewModel.eliminar());
 
         HBox filtros = FxUtil.barra(new Label("Mes"), mes, new Label("Estado"), estado, filtro,
                 FxUtil.espacio());
@@ -119,11 +91,10 @@ public final class FxContabilidad {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
-    private static void nuevoComprobante(FxContext ctx, Runnable cargar) {
+    private static Optional<DatosComprobante> nuevoComprobante(FxContext ctx) {
         DatePicker fecha = FxUtil.fecha(LocalDate.now());
         List<String> tipos = new ArrayList<>(ComprobanteService.TIPOS);
         tipos.sort(String::compareTo);
@@ -168,62 +139,42 @@ public final class FxContabilidad {
         FxUtil.ventana().ifPresent(dialogo::initOwner);
         Optional<ButtonType> r = dialogo.showAndWait();
         if (r.isEmpty() || r.get() == cancelar) {
-            return;
+            return Optional.empty();
         }
-        FxUtil.ejecutar(() -> {
-            Comprobante c = ctx.app().comprobantes.crear(ctx.usuario(), fecha.getValue(), tipo.getValue(),
-                    documento.getText(), descripcion.getText(), moneda.getValue(), partidas.partidas());
-            if (r.get() == guardarPostear) {
-                c = ctx.app().comprobantes.postear(ctx.usuario(), c.id());
-                cargar.run();
-                FxUtil.info("Comprobante " + c.numeroTexto() + " posteado al Mayor.");
-            } else {
-                cargar.run();
-                FxUtil.info("Comprobante " + c.numeroTexto() + " guardado como " + c.estado() + ".");
-            }
-        });
+        return Optional.of(new DatosComprobante(fecha.getValue(), tipo.getValue(), documento.getText(),
+                descripcion.getText(), moneda.getValue(), partidas.partidas(), r.get() == guardarPostear));
     }
 
     public static Parent mayor(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
-        List<Cuenta> cuentas = ctx.app().cuentas.afectables();
-        ComboBox<Cuenta> cuenta = FxUtil.combo(cuentas);
+        MayorViewModel viewModel = new MayorViewModel(ctx.app(), ctx.ejercicio(), ctx.mes(), FxUtil.visor());
+        FxUtil.mensajes(viewModel);
+        ComboBox<Cuenta> cuenta = FxUtil.combo(viewModel.cuentas());
         cuenta.setConverter(FxUtil.cuentaConverter());
-        cuenta.setValue(cuentas.stream().filter(c -> c.codigo().equals("101")).findFirst()
-                .orElse(cuentas.isEmpty() ? null : cuentas.get(0)));
+        cuenta.setValue(viewModel.cuentaProperty().get());
+        cuenta.valueProperty().bindBidirectional(viewModel.cuentaProperty());
         ComboBox<Integer> hasta = FxUtil.combo(IntStream.rangeClosed(1, 12).boxed().toList());
-        hasta.setValue(ctx.mes());
+        hasta.setValue(viewModel.hastaProperty().get());
+        hasta.valueProperty().bindBidirectional(viewModel.hastaProperty().asObject());
 
         TableView<MayorService.MesMayor> tabla = FxUtil.tabla(
                 FxUtil.col("Mes", m -> String.format("%02d", m.mes()), 100),
                 FxUtil.colNum("Debe", m -> FxUtil.money(m.debe()), 180),
                 FxUtil.colNum("Haber", m -> FxUtil.money(m.haber()), 180),
                 FxUtil.colNum("Saldo", m -> FxUtil.money(m.saldo()), 180));
+        tabla.setItems(viewModel.meses());
         Label saldoInicial = new Label();
         Label saldoFinal = new Label();
         saldoInicial.getStyleClass().add("fx-total");
         saldoFinal.getStyleClass().add("fx-total");
-
-        Runnable cargar = () -> {
-            if (cuenta.getValue() == null) {
-                return;
-            }
-            MayorService.MayorCuenta m = ctx.app().mayor.mayor(cuenta.getValue().codigo(),
-                    ctx.ejercicio(), hasta.getValue());
-            tabla.getItems().setAll(m.meses());
-            saldoInicial.setText("Saldo inicial: " + FxUtil.money(m.saldoInicial()));
-            saldoFinal.setText("Saldo hasta el mes: " + FxUtil.money(m.saldoHastaFecha()));
-        };
-        cuenta.valueProperty().addListener((o, a, b) -> cargar.run());
-        hasta.valueProperty().addListener((o, a, b) -> cargar.run());
-
-        var reporte = FxUtil.botonSec("Ver reporte", () -> {
-            if (cuenta.getValue() != null) {
-                FxUtil.reporte("Mayor de " + cuenta.getValue().descripcionCompleta(),
-                        ctx.app().reportes.consultaMayor(cuenta.getValue().codigo(), ctx.ejercicio(), hasta.getValue()));
-            }
+        viewModel.resultadoProperty().addListener((o, a, m) -> {
+            saldoInicial.setText(m == null ? "" : "Saldo inicial: " + FxUtil.money(m.saldoInicial()));
+            saldoFinal.setText(m == null ? "" : "Saldo hasta el mes: " + FxUtil.money(m.saldoHastaFecha()));
         });
+        actualizarMayor(saldoInicial, saldoFinal, viewModel.resultadoProperty().get());
+
+        var reporte = FxUtil.botonSec("Ver reporte", viewModel.verReporte());
         VBox top = new VBox(10, FxUtil.h1("Mayor por cuenta"),
                 FxUtil.muted("Movimientos posteados del ejercicio " + ctx.ejercicio() + "."),
                 FxUtil.barra(new Label("Cuenta"), cuenta, new Label("Hasta mes"), hasta,
@@ -235,15 +186,17 @@ public final class FxContabilidad {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
     public static Parent balance(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
+        BalanceViewModel viewModel = new BalanceViewModel(ctx.app(), ctx.ejercicio(), ctx.mes(), FxUtil.visor());
+        FxUtil.mensajes(viewModel);
         ComboBox<Integer> mes = FxUtil.combo(IntStream.rangeClosed(1, 12).boxed().toList());
-        mes.setValue(ctx.mes());
+        mes.setValue(viewModel.mesProperty().get());
+        mes.valueProperty().bindBidirectional(viewModel.mesProperty().asObject());
         TableView<MayorService.FilaBalance> tabla = FxUtil.tabla(
                 FxUtil.col("Cuenta", MayorService.FilaBalance::cuenta, 90),
                 FxUtil.col("Nombre", MayorService.FilaBalance::nombre, 330),
@@ -251,22 +204,14 @@ public final class FxContabilidad {
                 FxUtil.colNum("Debe", f -> FxUtil.money(f.debe()), 140),
                 FxUtil.colNum("Haber", f -> FxUtil.money(f.haber()), 140),
                 FxUtil.colNum("Saldo final", f -> FxUtil.money(f.saldoFinal()), 140));
+        tabla.setItems(viewModel.filas());
         Label totales = new Label();
         Label estado = new Label();
         totales.getStyleClass().add("fx-total");
         estado.getStyleClass().add("fx-badge");
-        Runnable cargar = () -> {
-            MayorService.BalanceComprobacion b = ctx.app().mayor.balanceComprobacion(ctx.ejercicio(), mes.getValue());
-            tabla.getItems().setAll(b.filas());
-            totales.setText("Debe " + FxUtil.money(b.totalDebe()) + "   ·   Haber "
-                    + FxUtil.money(b.totalHaber()) + "   ·   Saldo final " + FxUtil.money(b.totalSaldoFinal()));
-            estado.setText(b.cuadrado() ? "CUADRADO" : "DESCUADRADO");
-            estado.getStyleClass().removeAll("fx-badge-green", "fx-badge-red");
-            estado.getStyleClass().add(b.cuadrado() ? "fx-badge-green" : "fx-badge-red");
-        };
-        mes.valueProperty().addListener((o, a, b) -> cargar.run());
-        var reporte = FxUtil.botonSec("Ver reporte", () -> FxUtil.reporte("Balance de comprobacion",
-                ctx.app().reportes.balanceComprobacion(ctx.ejercicio(), mes.getValue())));
+        viewModel.balanceProperty().addListener((o, a, b) -> actualizarBalance(totales, estado, b));
+        actualizarBalance(totales, estado, viewModel.balanceProperty().get());
+        var reporte = FxUtil.botonSec("Ver reporte", viewModel.verReporte());
         VBox top = new VBox(10, FxUtil.h1("Balance de comprobacion"),
                 FxUtil.muted("Saldos por cuenta afectable. El balance debe cuadrar antes de cerrar."),
                 FxUtil.barra(new Label("Hasta mes"), mes, FxUtil.espacio(), estado, reporte));
@@ -277,7 +222,6 @@ public final class FxContabilidad {
         VBox.setVgrow(centro, Priority.ALWAYS);
         raiz.setTop(top);
         raiz.setCenter(centro);
-        cargar.run();
         return raiz;
     }
 
@@ -285,27 +229,21 @@ public final class FxContabilidad {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
         int ejercicio = ctx.ejercicio();
+        FxPartidas partidas = new FxPartidas(ctx.app());
+        AperturaViewModel viewModel = new AperturaViewModel(ctx.app(), ctx.usuario(), ejercicio,
+                partidas::partidas, FxUtil::confirmar, shell);
+        FxUtil.mensajes(viewModel);
         VBox top = new VBox(10, FxUtil.h1("Apertura de saldos"),
                 FxUtil.muted("Carga inicial del ejercicio " + ejercicio + ". Solo se permite al inicio de la explotacion."));
         raiz.setTop(top);
-        if (ctx.app().apertura.existe(ejercicio)) {
+        if (viewModel.existe()) {
             VBox caja = FxUtil.tarjeta("Apertura registrada",
-                    new Label("Estado: " + ctx.app().apertura.estado(ejercicio)),
+                    new Label("Estado: " + viewModel.estado()),
                     FxUtil.muted("La apertura del ejercicio ya fue registrada y no puede modificarse desde esta pantalla."));
             raiz.setCenter(caja);
             return raiz;
         }
-        FxPartidas partidas = new FxPartidas(ctx.app());
-        var abrir = FxUtil.boton("Registrar apertura", () -> {
-            if (!FxUtil.confirmar("Registrar la apertura del ejercicio " + ejercicio + "?")) {
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                var c = ctx.app().apertura.abrir(ctx.usuario(), ejercicio, partidas.partidas());
-                FxUtil.info("Apertura registrada con el comprobante " + c.numeroTexto() + ".");
-                shell.recargar();
-            });
-        });
+        var abrir = FxUtil.boton("Registrar apertura", viewModel.registrar());
         VBox centro = FxUtil.tarjeta("Cuentas de apertura", partidas,
                 FxUtil.barra(FxUtil.espacio(), abrir));
         VBox.setVgrow(centro, Priority.ALWAYS);
@@ -316,8 +254,11 @@ public final class FxContabilidad {
     public static Parent cierres(FxContext ctx, FxShell shell) {
         BorderPane raiz = new BorderPane();
         raiz.setPadding(new Insets(2));
-        Periodo p = ctx.periodo();
-        CierreService.EstadoCierre e = ctx.app().cierres.estado(p.ejercicio(), p.mes());
+        CierresViewModel viewModel = new CierresViewModel(ctx.app(), ctx.usuario(), ctx.periodo(),
+                FxUtil::confirmar, FxUtil.visor(), shell);
+        FxUtil.mensajes(viewModel);
+        Periodo p = viewModel.periodo();
+        CierreService.EstadoCierre e = viewModel.estado();
 
         HBox tarjetas = new HBox(14,
                 dato("PERIODO", p.descripcion(), p.estado(), "fx-stat-green"),
@@ -330,40 +271,11 @@ public final class FxContabilidad {
             HBox.setHgrow(n, Priority.ALWAYS);
         }
 
-        var cerrarMes = FxUtil.boton("Cerrar mes", () -> {
-            if (!FxUtil.confirmar("Cerrar el periodo " + p.descripcion()
-                    + "?\nSe realizara una salva automatica antes del cierre.")) {
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                ctx.app().cierres.cerrarMensual(ctx.usuario(), true);
-                FxUtil.info("Periodo cerrado y salva generada.");
-                shell.recargar();
-            });
-        });
-        var balance = FxUtil.botonSec("Emitir Balance General", () -> emitir(ctx, "BALANCE GENERAL"));
-        var resultados = FxUtil.botonSec("Emitir Estado de Resultados", () -> emitir(ctx, "ESTADO DE RESULTADOS"));
-        var nominales = FxUtil.botonSec("Cerrar cuentas nominales", () -> {
-            if (!FxUtil.confirmar("Cerrar las cuentas nominales del ejercicio " + p.ejercicio() + "?")) {
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                var c = ctx.app().cierres.cerrarCuentasNominales(ctx.usuario(), p.ejercicio());
-                FxUtil.info("Cuentas nominales cerradas con el comprobante " + c.numeroTexto() + ".");
-                shell.recargar();
-            });
-        });
-        var anual = FxUtil.botonPeligro("Cerrar ejercicio", () -> {
-            if (!FxUtil.confirmar("Cerrar el ejercicio " + p.ejercicio()
-                    + "?\nSe realizara una salva automatica y se abrira el ejercicio siguiente.")) {
-                return;
-            }
-            FxUtil.ejecutar(() -> {
-                ctx.app().cierres.cerrarAnual(ctx.usuario(), p.ejercicio(), true);
-                FxUtil.info("Ejercicio cerrado. Se abrio enero de " + (p.ejercicio() + 1) + ".");
-                shell.recargar();
-            });
-        });
+        var cerrarMes = FxUtil.boton("Cerrar mes", viewModel.cerrarMes());
+        var balance = FxUtil.botonSec("Emitir Balance General", viewModel.emitirBalance());
+        var resultados = FxUtil.botonSec("Emitir Estado de Resultados", viewModel.emitirResultados());
+        var nominales = FxUtil.botonSec("Cerrar cuentas nominales", viewModel.cerrarNominales());
+        var anual = FxUtil.botonPeligro("Cerrar ejercicio", viewModel.cerrarAnual());
 
         VBox cuerpo = new VBox(16,
                 FxUtil.tarjeta("Estado del cierre",
@@ -382,11 +294,22 @@ public final class FxContabilidad {
         return raiz;
     }
 
-    private static void emitir(FxContext ctx, String modelo) {
-        FxUtil.ejecutar(() -> {
-            String texto = ctx.app().estados.emitir(ctx.usuario(), ctx.ejercicio(), ctx.mes(), modelo);
-            FxUtil.texto(modelo, texto);
-        });
+    private static void actualizarMayor(Label saldoInicial, Label saldoFinal,
+                                        MayorService.MayorCuenta m) {
+        saldoInicial.setText(m == null ? "" : "Saldo inicial: " + FxUtil.money(m.saldoInicial()));
+        saldoFinal.setText(m == null ? "" : "Saldo hasta el mes: " + FxUtil.money(m.saldoHastaFecha()));
+    }
+
+    private static void actualizarBalance(Label totales, Label estado,
+                                          MayorService.BalanceComprobacion b) {
+        if (b == null) {
+            return;
+        }
+        totales.setText("Debe " + FxUtil.money(b.totalDebe()) + "   ·   Haber "
+                + FxUtil.money(b.totalHaber()) + "   ·   Saldo final " + FxUtil.money(b.totalSaldoFinal()));
+        estado.setText(b.cuadrado() ? "CUADRADO" : "DESCUADRADO");
+        estado.getStyleClass().removeAll("fx-badge-green", "fx-badge-red");
+        estado.getStyleClass().add(b.cuadrado() ? "fx-badge-green" : "fx-badge-red");
     }
 
     private static VBox dato(String etiqueta, String valor, String detalle, String clase) {

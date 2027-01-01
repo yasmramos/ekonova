@@ -16,7 +16,8 @@ linea de comandos.
 - Submayores de clientes, proveedores, inventario, activos y vacaciones.
 - Salvas SQL y restauracion desde la interfaz o la CLI.
 - Auditoria de todas las operaciones sensibles.
-- Interfaz de escritorio JavaFX 21 con login, panel, navegacion lateral y dialogos.
+- Interfaz de escritorio JavaFX 21 con arquitectura MVVM: login, panel, navegacion
+  lateral, dialogos y ViewModel con estado observable.
 - Interfaz web opcional sin dependencias externas (HTML/CSS/JS servidos por el propio jar).
 
 ## Requisitos
@@ -214,6 +215,7 @@ src/main/java/cu/ekonova/
   reportes/       Estados financieros y reportes
   respaldos/      Salvas y restauracion
   fx/             Interfaz de escritorio JavaFX
+  fx/viewmodel/   Estado y comandos MVVM de las pantallas
   web/            Servidor HTTP y API REST
 src/main/resources/
   schema.sql      Esquema de la base

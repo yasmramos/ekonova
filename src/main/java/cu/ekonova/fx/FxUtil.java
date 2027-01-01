@@ -2,6 +2,8 @@ package cu.ekonova.fx;
 
 import cu.ekonova.contabilidad.Cuenta;
 import cu.ekonova.core.Dinero;
+import cu.ekonova.fx.viewmodel.ViewModel;
+import cu.ekonova.fx.viewmodel.Visor;
 import cu.ekonova.reportes.Reporte;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -50,6 +52,35 @@ public final class FxUtil {
         if (url != null) {
             scene.getStylesheets().add(url.toExternalForm());
         }
+    }
+
+    /** Presenta los avisos y errores publicados por un ViewModel. */
+    public static void mensajes(ViewModel viewModel) {
+        viewModel.errorProperty().addListener((o, a, b) -> {
+            if (b != null && !b.isBlank()) {
+                error(new IllegalStateException(b));
+            }
+        });
+        viewModel.avisoProperty().addListener((o, a, b) -> {
+            if (b != null && !b.isBlank()) {
+                info(b);
+            }
+        });
+    }
+
+    /** Adaptador de la capa de vista para que los ViewModel muestren reportes. */
+    public static Visor visor() {
+        return new Visor() {
+            @Override
+            public void texto(String titulo, String contenido) {
+                FxUtil.texto(titulo, contenido);
+            }
+
+            @Override
+            public void reporte(String titulo, Reporte reporte) {
+                FxUtil.reporte(titulo, reporte);
+            }
+        };
     }
 
     public static Label h1(String texto) {

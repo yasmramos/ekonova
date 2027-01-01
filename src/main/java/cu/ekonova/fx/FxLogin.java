@@ -1,6 +1,6 @@
 package cu.ekonova.fx;
 
-import cu.ekonova.core.Usuario;
+import cu.ekonova.fx.viewmodel.LoginViewModel;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -19,13 +19,13 @@ import javafx.scene.layout.VBox;
  */
 public final class FxLogin extends StackPane {
 
-    private final EkonovaFxApp app;
-    private final TextField usuario = new TextField("admin");
+    private final LoginViewModel viewModel;
+    private final TextField usuario = new TextField();
     private final PasswordField clave = new PasswordField();
     private final Label error = new Label();
 
     public FxLogin(EkonovaFxApp app) {
-        this.app = app;
+        this.viewModel = new LoginViewModel(app.app(), app::entrar);
         getStyleClass().add("fx-login");
         setPadding(new Insets(32));
 
@@ -56,14 +56,26 @@ public final class FxLogin extends StackPane {
         clave.getStyleClass().add("fx-input");
         usuario.setPromptText("Usuario");
         clave.setPromptText("Clave");
+        usuario.setText(viewModel.usuarioProperty().get());
+        clave.setText(viewModel.claveProperty().get());
+        usuario.textProperty().bindBidirectional(viewModel.usuarioProperty());
+        clave.textProperty().bindBidirectional(viewModel.claveProperty());
         error.getStyleClass().add("fx-error");
         error.setWrapText(true);
+        error.textProperty().bind(viewModel.errorProperty());
+        viewModel.errorProperty().addListener((o, a, b) -> {
+            if (b != null) {
+                viewModel.limpiarClave();
+                clave.requestFocus();
+            }
+        });
         Button entrar = new Button("Entrar");
         entrar.getStyleClass().add("fx-btn");
         entrar.setMaxWidth(Double.MAX_VALUE);
         entrar.setDefaultButton(true);
-        entrar.setOnAction(e -> autenticar());
-        clave.setOnAction(e -> autenticar());
+        entrar.disableProperty().bind(viewModel.entrar().ejecutableProperty().not());
+        entrar.setOnAction(e -> viewModel.entrar().run());
+        clave.setOnAction(e -> viewModel.entrar().run());
         Label nota = new Label("Primer acceso: admin / admin123");
         nota.getStyleClass().add("fx-muted");
         nota.setStyle("-fx-font-size: 11px;");
@@ -77,17 +89,5 @@ public final class FxLogin extends StackPane {
         contenido.getStyleClass().add("fx-login-card");
         getChildren().add(contenido);
         Platform.runLater(clave::requestFocus);
-    }
-
-    private void autenticar() {
-        error.setText("");
-        try {
-            Usuario u = app.app().autenticar(usuario.getText().trim(), clave.getText());
-            app.entrar(u);
-        } catch (Exception e) {
-            error.setText(e.getMessage() == null ? "No se pudo iniciar sesion" : e.getMessage());
-            clave.clear();
-            clave.requestFocus();
-        }
     }
 }
